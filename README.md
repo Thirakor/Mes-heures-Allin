@@ -10,4 +10,4 @@ Uniquement la feuille d'heures : pas de frais, pas de fiches OT, pas d'IA, pas d
 Fichiers : `index.html` (l'appli), `sw.js` + `manifest.json` + `icons/` (installation, hors ligne), `lib/` (jsPDF 2.5.1).
 Le dossier est autonome : il peut être copié tel quel sur un autre hébergement (serveur du groupe, par exemple).
 
-En ligne : https://thirakor.github.io/Mes-heures-Allin-/
+En ligne : https://thirakor.github.io/Mes-heures-Allin/
