@@ -540,7 +540,12 @@ function calcTask(){const t={start:$("tStart").value,end:$("tEnd").value},m=midi
 function trajOf(ot,day){const n=otNorm(ot);const o=n?docs.get("tr_"+n):null;return +(o&&o.trajet&&o.trajet[day])||0}
 function trajFill(ot){const v=trajOf(ot,selDay);let h='<option value="0">Aucun</option>';for(let m=5;m<=240;m+=5)h+=`<option value="${m}">${fmtH(m)}</option>`;if(v&&(v>240||v%5))h+=`<option value="${v}">${fmtH(v)}</option>`;$("tTraj").innerHTML=h;$("tTraj").value=String(v)}
 $("tTraj").addEventListener("change",calcTask);
-$("tOt").addEventListener("change",()=>{if(!(+$("tTraj").value))trajFill($("tOt").value);calcTask()});
+$("tOt").addEventListener("change",()=>{if(!(+$("tTraj").value))trajFill($("tOt").value);
+  // n° d'OT déjà saisi : on remet le client et le matériel (seulement dans les cases vides)
+  const n=otNorm($("tOt").value),h=n?otHist().get(n):null,fill=[];
+  if(h){if(h.client&&!$("tClient").value.trim()){$("tClient").value=h.client;fill.push("client")}if(h.mat&&!$("tMat").value.trim()){$("tMat").value=h.mat;fill.push("matériel")}
+    if(fill.length)toast(`OT ${n} repris : ${fill.join(" et ")}`)}
+  calcTask()});
 function trajSave(t){const n=otNorm(t.ot);if(!n||isAtelier(t))return;const tr=+$("tTraj").value||0;const ex=docs.get("tr_"+n);const cur=+(ex&&ex.trajet&&ex.trajet[selDay])||0;
   if(tr===cur||(!ex&&!tr))return;const o={trajet:{...((ex&&ex.trajet)||{})}};if(tr)o.trajet[selDay]=tr;else delete o.trajet[selDay];if(Object.keys(o.trajet).length)put("tr_"+n,o);else del("tr_"+n)}
 $("addTask").onclick=()=>{if(ferieOff(selDay)){toast("Jour férié : touche « J'ai travaillé ce jour » pour saisir");return}openTask(null)};$("tCancel").onclick=closeTask;
@@ -774,15 +779,22 @@ $("wPrint").onclick=()=>printDoc(()=>weekDoc());
 
 /* suggestions de clients déjà saisis */
 var knownClients=[];
+/* OT déjà saisis dans les heures : n° → dernier client et dernier matériel connus */
+function otHist(){const H=new Map();
+  for(const k of [...docs.keys()].filter(k=>k.startsWith("j_")).sort()){(docs.get(k).tasks||[]).forEach(t=>{const n=otNorm(t.ot);if(!n||isAtelier(t))return;
+    const h=H.get(n)||{n,ot:t.ot,client:"",mat:"",last:""};h.ot=t.ot;h.last=k.slice(2);if(t.client)h.client=t.client;if(t.mat)h.mat=t.mat;H.set(n,h)})}
+  return H}
 function showSug(on=true){const box=$("clSug"),v=$("tClient").value.trim().toLowerCase(),v1=v.split("\n")[0];
-  const O=[];
+  // OT déjà saisis dont le client ou le n° correspond (les plus récents d'abord) : un appui remplit n° d'OT, client et matériel
+  const O=on?[...otHist().values()].filter(x=>x.client&&(!v1||x.client.toLowerCase().replace(/\n/g," ").includes(v1)||x.n.includes(v1))).sort((a,b)=>b.last.localeCompare(a.last)).slice(0,6):[];
   const L=on?knownClients.filter(c=>c.toLowerCase()!==v&&(!v||c.toLowerCase().includes(v1))&&!O.some(x=>x.client===c)).slice(0,6):[];
   const at=on&&v1.length>=2&&"atelier".startsWith(v1.slice(0,7))?atelierOt(selDay):null;
-  box.innerHTML=(at?`<div class="sug-t">Atelier</div><button type="button" class="sug-ot" data-a="1"><b>OT atelier de ${MOIS[parseIso(selDay).getMonth()]} : ${esc(at.n)}</b></button>`:"")+(O.length?`<div class="sug-t">OT en cours</div>`+O.map((x,i)=>`<button type="button" class="sug-ot" data-o="${i}"><b>OT ${esc(x.n)}</b> · ${esc(x.client.replace(/\n/g," · "))}${otMatOf(x)?" · "+esc(otMatOf(x)):""}</button>`).join(""):"")
+  box.innerHTML=(at?`<div class="sug-t">Atelier</div><button type="button" class="sug-ot" data-a="1"><b>OT atelier de ${MOIS[parseIso(selDay).getMonth()]} : ${esc(at.n)}</b></button>`:"")+(O.length?`<div class="sug-t">OT déjà saisis</div>`+O.map((x,i)=>`<button type="button" class="sug-ot" data-o="${i}"><b>OT ${esc(x.n)}</b> · ${esc(x.client.replace(/\n/g," · "))}${x.mat?" · "+esc(x.mat):""}</button>`).join(""):"")
     +(L.length?(O.length?`<div class="sug-t">Autres clients</div>`:"")+L.map((c,i)=>`<button type="button" data-i="${i}">${esc(c.replace(/\n/g," · "))}</button>`).join(""):"");
   box.hidden=!at&&!O.length&&!L.length;
   box.querySelectorAll("button").forEach(b=>{b.addEventListener("pointerdown",e=>e.preventDefault());
     b.onclick=()=>{if(b.dataset.a){$("tClient").value=at.client;$("tOt").value=at.n;box.hidden=true;atelierFill();calcTask();return}
+      if(b.dataset.o!=null){const x=O[+b.dataset.o];$("tClient").value=x.client;$("tOt").value=x.ot;if(x.mat&&!$("tMat").value.trim())$("tMat").value=x.mat;box.hidden=true;if(!(+$("tTraj").value))trajFill(x.ot);calcTask();toast(`OT ${x.n} repris`);return}
       {$("tClient").value=L[+b.dataset.i];box.hidden=true;atelierFill();$("tMat").focus()}}})}
 // OT atelier : un n° par mois, repris tout seul dans le mois, clôturé à la fin du mois
 function atelierOt(day){const m=String(day).slice(0,7);let best=null,bk="";
