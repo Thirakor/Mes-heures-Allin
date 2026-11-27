@@ -60,6 +60,10 @@ header.top .in{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area
 .rc-day{display:flex;justify-content:space-between;gap:10px;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;text-align:left;min-height:40px;align-items:center}
 .rc-day span:last-child{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .rc-day small{color:var(--muted);font-weight:400}
+.share-again{position:fixed;inset:0;z-index:30;background:rgba(10,15,20,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.share-again .sa-in{background:var(--surface);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:480px;display:flex;flex-direction:column;gap:8px}
+.share-again p{margin:0 0 4px;display:flex;flex-direction:column;gap:2px}
+.share-again p span{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .rc-del{align-self:flex-end;margin-top:4px;font:inherit;font-size:14px;font-weight:600;color:var(--danger);background:none;border:1px solid var(--line);border-radius:10px;padding:6px 12px;min-height:38px;cursor:pointer}
 .rc-del.c{background:var(--danger);border-color:var(--danger);color:#fff}
 .rc-old{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:1px 7px;margin-left:6px;font-family:var(--body);font-weight:600;vertical-align:2px}
@@ -777,11 +781,23 @@ function daySheet(doc,dateKey,dd,p){
 
 /* enregistrer / partager un fichier depuis le téléphone */
 async function saveFile(filename,blob){
-  const file=new File([blob],filename,{type:blob.type||"application/pdf"});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file]});return "saved"}catch(e){if(e&&e.name==="AbortError"){const x=new Error("annulé");x.code="cancelled";throw x}}}
+  let file=new File([blob],filename,{type:blob.type||"application/pdf"});
+  // certains téléphones refusent de partager un .json : on le présente comme du texte, le nom du fichier ne change pas
+  if(navigator.canShare&&!navigator.canShare({files:[file]})){const f2=new File([blob],filename,{type:"text/plain"});if(navigator.canShare({files:[f2]}))file=f2}
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});return "saved"}
+    catch(e){if(e&&e.name==="AbortError"){const x=new Error("annulé");x.code="cancelled";throw x}
+      // l'iPhone refuse d'ouvrir le menu si la préparation du fichier a pris trop de temps après l'appui :
+      // le fichier est prêt, on demande juste un second appui pour ouvrir le menu de partage
+      return shareAgain(file)}}
   const url=URL.createObjectURL(file),a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);return "saved"}
+function shareAgain(file){return new Promise((ok,ko)=>{
+  const box=document.createElement("div");box.className="share-again";
+  box.innerHTML=`<div class="sa-in"><p><b>Fichier prêt</b><span>${esc(file.name)}</span></p><button type="button" class="btn primary big sa-go">Ouvrir le menu de partage</button><button type="button" class="btn ghost sa-no">Annuler</button></div>`;
+  document.body.appendChild(box);const close=()=>box.remove();
+  box.querySelector(".sa-no").onclick=()=>{close();const x=new Error("annulé");x.code="cancelled";ko(x)};
+  box.querySelector(".sa-go").onclick=()=>{navigator.share({files:[file]}).then(()=>{close();ok("saved")},e=>{if(e&&e.name==="AbortError"){close();const x=new Error("annulé");x.code="cancelled";ko(x)}else toast("Le téléphone a refusé, réessaie")})}})}
 async function deliver(doc,filename,okMsg){
   const blob=doc.output("blob");
   try{const r=await saveFile(filename,blob);if(r==="saved")toast(okMsg||"PDF prêt : ouvre-le et imprime");
