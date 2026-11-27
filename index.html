@@ -60,6 +60,9 @@ header.top .in{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area
 .rc-day{display:flex;justify-content:space-between;gap:10px;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;text-align:left;min-height:40px;align-items:center}
 .rc-day span:last-child{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .rc-day small{color:var(--muted);font-weight:400}
+.rc-del{align-self:flex-end;margin-top:4px;font:inherit;font-size:14px;font-weight:600;color:var(--danger);background:none;border:1px solid var(--line);border-radius:10px;padding:6px 12px;min-height:38px;cursor:pointer}
+.rc-del.c{background:var(--danger);border-color:var(--danger);color:#fff}
+.rc-old{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:1px 7px;margin-left:6px;font-family:var(--body);font-weight:600;vertical-align:2px}
 .brand button{background:none;border:1px solid var(--head-track);color:var(--head-fg);font:inherit;font-size:14px;font-weight:500;padding:6px 12px;border-radius:99px;cursor:pointer;min-height:34px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--head-track);padding:4px;border-radius:14px}
 .tabs button{font-family:var(--display);font-size:18px;letter-spacing:.05em;text-transform:uppercase;background:none;border:0;color:var(--head-muted);padding:8px 0;border-radius:10px;cursor:pointer;min-height:42px;transition:background .15s,color .15s}
@@ -322,7 +325,7 @@ main section:not([hidden]){animation:fadeUp .22s ease}
 <section id="vRecap" hidden>
   <div class="card">
     <div class="nav" style="align-items:baseline"><h2>Récap par OT</h2><span class="hint" id="rcCount"></span></div>
-    <p class="hint">Calculé depuis ta feuille d'heures. Touche une OT pour voir le temps de chaque jour, puis un jour pour l'ouvrir.</p>
+    <p class="hint">Calculé depuis ta feuille d'heures. Touche une OT pour voir le temps de chaque jour, puis un jour pour l'ouvrir.<br>Une OT sans nouvelle heure depuis 3 semaines, ou retirée à la main, n'est plus affichée ici. Elle reste sur tes feuilles d'heures, et la recherche par n° la retrouve toujours.</p>
     <input id="rcSearch" type="search" placeholder="Rechercher : n° d'OT, client, matériel…" autocomplete="off">
     <div id="rcList"></div>
   </div>
@@ -508,15 +511,27 @@ function recapData(){const m=new Map();
   for(const o of m.values()){const tr=docs.get("tr_"+o.n);o.traj={};o.trTot=0;
     for(const day in o.days){const x=Math.min(+(tr&&tr.trajet&&tr.trajet[day])||0,o.days[day]);if(x){o.traj[day]=x;o.trTot+=x}}}
   return [...m.values()].sort((a,b)=>b.last.localeCompare(a.last)||b.n.localeCompare(a.n))}
-function renderRecap(){const all=recapData(),q=$("rcSearch").value.trim().toLowerCase();
-  const list=q?all.filter(o=>(o.n+" "+o.ot+" "+o.client+" "+o.mat).toLowerCase().includes(q)):all;
-  $("rcCount").textContent=all.length?(q?`${list.length} sur ${all.length}`:`${all.length} OT`):"";
-  if(!list.length){$("rcList").innerHTML=`<p class="empty">${all.length?"Aucune OT ne correspond à ta recherche.":"Aucune intervention avec un n° d'OT pour l'instant. Indique le n° d'OT dans tes interventions pour les retrouver ici."}</p>`;return}
+/* OT masquées du récap : après 3 semaines sans nouvelle heure, ou retirées à la main.
+   Rien n'est effacé de la feuille d'heures. On garde le dernier jour connu : si des heures sont ajoutées après, l'OT revient. */
+const RC_JOURS=21;
+const rcMasq=()=>(docs.get("rc_masq")||{}).ot||{};
+function rcHidden(o){const lim=new Date();lim.setDate(lim.getDate()-RC_JOURS);
+  if(o.last<iso(lim))return "vieille";const m=rcMasq()[o.n];if(m&&o.last<=m)return "retiree";return ""}
+function rcRetirer(o){const m={...rcMasq(),[o.n]:o.last};put("rc_masq",{ot:m});rcOpen.delete(o.n);toast(`OT ${o.ot} retirée du récap · tes heures restent sur la feuille`)}
+function renderRecap(){const tout=recapData(),q=$("rcSearch").value.trim().toLowerCase();
+  tout.forEach(o=>o.hid=rcHidden(o));const all=tout.filter(o=>!o.hid);
+  // la recherche fouille aussi les OT masquées (pour vérifier une erreur d'heures, par exemple)
+  const list=q?tout.filter(o=>(o.n+" "+o.ot+" "+o.client+" "+o.mat).toLowerCase().includes(q)):all;
+  $("rcCount").textContent=all.length?(q?`${list.length} trouvée${list.length>1?"s":""}`:`${all.length} OT`):"";
+  if(!list.length){$("rcList").innerHTML=`<p class="empty">${q?"Aucune OT ne correspond à ta recherche.":tout.length?"Aucune OT récente. Tape un n° dans la recherche pour retrouver une ancienne OT.":"Aucune intervention avec un n° d'OT pour l'instant. Indique le n° d'OT dans tes interventions pour les retrouver ici."}</p>`;return}
   $("rcList").innerHTML=list.map(o=>{const days=Object.keys(o.days).sort();
     const per=days.length>1?`${days.length} jours`:"1 jour";
-    return `<details class="rc-ot" data-n="${esc(o.n)}"${rcOpen.has(o.n)?" open":""}><summary><span><b>OT ${esc(o.ot)}</b><span class="cl">${esc(o.client||"Sans client")}</span>${o.mat?`<span class="mt">${esc(o.mat)}</span>`:""}</span><span class="tt">${fmtH(o.tot)}<small>${per}${o.trTot?" · dont trajet "+fmtH(o.trTot):""}</small></span></summary>
-      <div class="rc-days">${days.map(k=>{const d=parseIso(k);return `<button type="button" class="rc-day" data-k="${k}"><span>${JOURS_L[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}</span><span>${fmtH(o.days[k])}${o.traj[k]?` <small>dont trajet ${fmtH(o.traj[k])}</small>`:""}</span></button>`}).join("")}</div></details>`}).join("");
+    return `<details class="rc-ot" data-n="${esc(o.n)}"${rcOpen.has(o.n)?" open":""}><summary><span><b>OT ${esc(o.ot)}${o.hid?`<span class="rc-old">${o.hid==="vieille"?"ancienne":"retirée"}</span>`:""}</b><span class="cl">${esc(o.client||"Sans client")}</span>${o.mat?`<span class="mt">${esc(o.mat)}</span>`:""}</span><span class="tt">${fmtH(o.tot)}<small>${per}${o.trTot?" · dont trajet "+fmtH(o.trTot):""}</small></span></summary>
+      <div class="rc-days">${days.map(k=>{const d=parseIso(k);return `<button type="button" class="rc-day" data-k="${k}"><span>${JOURS_L[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}</span><span>${fmtH(o.days[k])}${o.traj[k]?` <small>dont trajet ${fmtH(o.traj[k])}</small>`:""}</span></button>`}).join("")}${o.hid?"":`<button type="button" class="rc-del" data-n="${esc(o.n)}">Retirer du récap</button>`}</div></details>`}).join("");
   $("rcList").querySelectorAll(".rc-ot").forEach(el=>el.addEventListener("toggle",()=>{el.open?rcOpen.add(el.dataset.n):rcOpen.delete(el.dataset.n)}));
+  $("rcList").querySelectorAll(".rc-del").forEach(b=>b.onclick=()=>{const o=list.find(x=>x.n===b.dataset.n);if(!o)return;
+    if(!b.classList.contains("c")){b.classList.add("c");b.textContent="Confirmer ?";setTimeout(()=>{if(b.isConnected){b.classList.remove("c");b.textContent="Retirer du récap"}},3000);return}
+    rcRetirer(o)});
   $("rcList").querySelectorAll(".rc-day").forEach(b=>b.onclick=()=>{selDay=b.dataset.k;weekStart=mondayOf(parseIso(selDay));loadDayExtras();setView("H")})}
 $("rcSearch").addEventListener("input",()=>renderRecap());
 /* ---------- HEURES ---------- */
@@ -785,10 +800,10 @@ $("accExport").onclick=exportBackup;
 $("accImport").onchange=async ev=>{const fl=ev.target.files[0];ev.target.value="";if(!fl)return;
   try{const o=JSON.parse(await fl.text());const all=o&&o.docs?o.docs:o;
     // on ne reprend que les heures, les trajets et le profil
-    const ids=Object.keys(all||{}).filter(k=>k==="profil"||k.startsWith("j_")||((k.startsWith("ot_")||k.startsWith("tr_"))&&all[k]&&all[k].trajet));
+    const ids=Object.keys(all||{}).filter(k=>k==="profil"||k==="rc_masq"||k.startsWith("j_")||((k.startsWith("ot_")||k.startsWith("tr_"))&&all[k]&&all[k].trajet));
     if(!ids.length)throw new Error("vide");
     if(!confirm(`Importer ${ids.length} élément${ids.length>1?"s":""} (journées, profil) ? Les jours déjà saisis seront remplacés.`))return;
-    for(const id of ids){if(id.startsWith("j_")||id==="profil")docs.set(id,all[id]);else docs.set("tr_"+id.slice(3),{trajet:all[id].trajet})}lsSave();loadDayExtras();render();
+    for(const id of ids){if(id.startsWith("j_")||id==="profil"||id==="rc_masq")docs.set(id,all[id]);else docs.set("tr_"+id.slice(3),{trajet:all[id].trajet})}lsSave();loadDayExtras();render();
     toast("Import enregistré : "+ids.length+" élément"+(ids.length>1?"s":""))}catch(e){toast("Ce fichier n'est pas une sauvegarde valide.")}};
 function needLib(){if(!window.jspdf){toast("Le module PDF n'est pas chargé, vérifie ta connexion.");return false}return true}
 
