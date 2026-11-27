@@ -42,6 +42,24 @@ header.top .in{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area
 .brand .logo{background:#fff;border-radius:8px;padding:5px 8px;display:flex;align-items:center}
 .brand .logo img{height:30px;width:auto;display:block}
 .brand b::before{content:"";width:10px;height:18px;background:#c2312a;transform:skewX(-14deg);border-radius:2px}
+.brand .hbtns{display:flex;gap:6px}
+.brand .hbtns button{white-space:nowrap;padding:6px 10px}
+@media (max-width:380px){.brand .hbtns button{font-size:13px;padding:5px 8px}.brand .logo img{height:26px}}
+.rc-ot{border-top:1px solid var(--line)}
+.rc-ot:first-child{border-top:0}
+.rc-ot summary{list-style:none;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 0;font-weight:400}
+.rc-ot summary::-webkit-details-marker{display:none}
+.rc-ot summary b{display:block;font-family:var(--display);font-size:18px;letter-spacing:.02em}
+.rc-ot summary .cl{display:block;font-size:14px;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere}
+.rc-ot summary .mt{display:block;font-size:13px;color:var(--muted)}
+.rc-ot summary .tt{font-family:var(--display);font-size:22px;color:var(--slate);font-variant-numeric:tabular-nums;text-align:right}
+.rc-ot summary .tt small{display:block;font-family:var(--body);font-size:12px;color:var(--muted)}
+.rc-ot[open] summary .tt::after{content:"▴";font-size:12px;margin-left:4px}
+.rc-ot:not([open]) summary .tt::after{content:"▾";font-size:12px;margin-left:4px}
+.rc-days{display:flex;flex-direction:column;gap:4px;padding:0 0 12px}
+.rc-day{display:flex;justify-content:space-between;gap:10px;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;text-align:left;min-height:40px;align-items:center}
+.rc-day span:last-child{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.rc-day small{color:var(--muted);font-weight:400}
 .brand button{background:none;border:1px solid var(--head-track);color:var(--head-fg);font:inherit;font-size:14px;font-weight:500;padding:6px 12px;border-radius:99px;cursor:pointer;min-height:34px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--head-track);padding:4px;border-radius:14px}
 .tabs button{font-family:var(--display);font-size:18px;letter-spacing:.05em;text-transform:uppercase;background:none;border:0;color:var(--head-muted);padding:8px 0;border-radius:10px;cursor:pointer;min-height:42px;transition:background .15s,color .15s}
@@ -273,7 +291,7 @@ main section:not([hidden]){animation:fadeUp .22s ease}
 </style>
 
 <header class="top"><div class="in">
-  <div class="brand"><span class="logo"><img id="logoImg" alt="Allin – Groupe Hisma"></span><button id="btnProfil" class="ic i-user" type="button">Mon profil</button></div>
+  <div class="brand"><span class="logo"><img id="logoImg" alt="Allin – Groupe Hisma"></span><span class="hbtns"><button id="btnRecap" class="ic i-clip" type="button">Récap OT</button><button id="btnProfil" class="ic i-user" type="button">Mon profil</button></span></div>
 </div></header>
 
 <main class="wrap">
@@ -297,6 +315,16 @@ main section:not([hidden]){animation:fadeUp .22s ease}
     <button class="btn" id="accExport" type="button">📤 Exporter une sauvegarde</button>
     <p class="hint" id="bkLast"></p>
     <label class="btn" style="text-align:center;cursor:pointer">📥 Importer une sauvegarde<input id="accImport" type="file" accept=".json,application/json" hidden></label>
+  </div>
+</section>
+
+<!-- RÉCAP PAR OT -->
+<section id="vRecap" hidden>
+  <div class="card">
+    <div class="nav" style="align-items:baseline"><h2>Récap par OT</h2><span class="hint" id="rcCount"></span></div>
+    <p class="hint">Calculé depuis ta feuille d'heures. Touche une OT pour voir le temps de chaque jour, puis un jour pour l'ouvrir.</p>
+    <input id="rcSearch" type="search" placeholder="Rechercher : n° d'OT, client, matériel…" autocomplete="off">
+    <div id="rcList"></div>
   </div>
 </section>
 
@@ -452,8 +480,8 @@ function midiOf(k){const dd=dayDoc(k);if(hasOwn(dd,"midi"))return dd.midi||null;
 const midiAuto=k=>!hasOwn(dayDoc(k),"midi");
 const dayDoc=k=>docs.get("j_"+k)||{tasks:[],hs:[]};
 
-function setView(v){view=v;$("vHeures").hidden=v!=="H";$("vProfil").hidden=v!=="P";
-  $("btnProfil").textContent=v==="P"?"Mes heures":"Mon profil";
+function setView(v){view=v;$("vHeures").hidden=v!=="H";$("vProfil").hidden=v!=="P";$("vRecap").hidden=v!=="R";
+  $("btnProfil").textContent=v==="P"?"Mes heures":"Mon profil";$("btnRecap").textContent=v==="R"?"Mes heures":"Récap OT";
   if(v==="P"){const p=profil();$("pPrenom").value=p.prenom||"";$("pNom").value=p.nom||"";$("pMat").value=p.matricule||"";$("pLieu").value=p.lieu||"";const m=p.midi||MIDI_DEF;setT("pMidiS",m.start);setT("pMidiE",m.end);$("pErr").hidden=true}
   window.scrollTo(0,0);render()}
 $("btnProfil").onclick=()=>{if(view==="P"&&!docs.get("profil")){$("pErr").textContent="Enregistre d'abord ton profil.";$("pErr").hidden=false;return}setView(view==="P"?"H":"P")};
@@ -465,9 +493,32 @@ function render(){
   // clients connus
   const cl=new Set();for(const [k,v] of docs){if(k.startsWith("j_"))(v.tasks||[]).forEach(t=>t.client&&cl.add(t.client));}
   $("clients").innerHTML=[...cl].slice(0,60).map(c=>`<option value="${esc(c)}">`).join("");knownClients=[...cl];
-  if(view==="H")renderWeek();
+  if(view==="H")renderWeek();if(view==="R")renderRecap();
 }
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* ---------- RÉCAP PAR OT (calculé depuis la feuille d'heures, rien n'est enregistré en plus) ---------- */
+$("btnRecap").onclick=()=>{if(!docs.get("profil")){toast("Enregistre d'abord ton profil");return}if(view==="H"&&!$("taskForm").hidden)closeTask();setView(view==="R"?"H":"R")};
+const rcOpen=new Set();
+function recapData(){const m=new Map();
+  for(const [k,v] of docs){if(!k.startsWith("j_"))continue;const day=k.slice(2);if(!/^\d{4}-\d{2}-\d{2}$/.test(day))continue;const md=midiOf(day);
+    for(const t of (v.tasks||[])){const n=otNorm(t.ot);if(!n||isAtelier(t))continue;const d=taskDur(t,md);if(!d)continue;
+      let o=m.get(n);if(!o){o={n,ot:t.ot,client:"",mat:"",last:"",days:{},tot:0};m.set(n,o)}
+      o.days[day]=(o.days[day]||0)+d;o.tot+=d;
+      if(day>=o.last){o.last=day;if(t.client)o.client=t.client;if(t.mat)o.mat=t.mat}else{if(!o.client&&t.client)o.client=t.client;if(!o.mat&&t.mat)o.mat=t.mat}}}
+  for(const o of m.values()){const tr=docs.get("tr_"+o.n);o.traj={};o.trTot=0;
+    for(const day in o.days){const x=Math.min(+(tr&&tr.trajet&&tr.trajet[day])||0,o.days[day]);if(x){o.traj[day]=x;o.trTot+=x}}}
+  return [...m.values()].sort((a,b)=>b.last.localeCompare(a.last)||b.n.localeCompare(a.n))}
+function renderRecap(){const all=recapData(),q=$("rcSearch").value.trim().toLowerCase();
+  const list=q?all.filter(o=>(o.n+" "+o.ot+" "+o.client+" "+o.mat).toLowerCase().includes(q)):all;
+  $("rcCount").textContent=all.length?(q?`${list.length} sur ${all.length}`:`${all.length} OT`):"";
+  if(!list.length){$("rcList").innerHTML=`<p class="empty">${all.length?"Aucune OT ne correspond à ta recherche.":"Aucune intervention avec un n° d'OT pour l'instant. Indique le n° d'OT dans tes interventions pour les retrouver ici."}</p>`;return}
+  $("rcList").innerHTML=list.map(o=>{const days=Object.keys(o.days).sort();
+    const per=days.length>1?`${days.length} jours`:"1 jour";
+    return `<details class="rc-ot" data-n="${esc(o.n)}"${rcOpen.has(o.n)?" open":""}><summary><span><b>OT ${esc(o.ot)}</b><span class="cl">${esc(o.client||"Sans client")}</span>${o.mat?`<span class="mt">${esc(o.mat)}</span>`:""}</span><span class="tt">${fmtH(o.tot)}<small>${per}${o.trTot?" · dont trajet "+fmtH(o.trTot):""}</small></span></summary>
+      <div class="rc-days">${days.map(k=>{const d=parseIso(k);return `<button type="button" class="rc-day" data-k="${k}"><span>${JOURS_L[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}</span><span>${fmtH(o.days[k])}${o.traj[k]?` <small>dont trajet ${fmtH(o.traj[k])}</small>`:""}</span></button>`}).join("")}</div></details>`}).join("");
+  $("rcList").querySelectorAll(".rc-ot").forEach(el=>el.addEventListener("toggle",()=>{el.open?rcOpen.add(el.dataset.n):rcOpen.delete(el.dataset.n)}));
+  $("rcList").querySelectorAll(".rc-day").forEach(b=>b.onclick=()=>{selDay=b.dataset.k;weekStart=mondayOf(parseIso(selDay));loadDayExtras();setView("H")})}
+$("rcSearch").addEventListener("input",()=>renderRecap());
 /* ---------- HEURES ---------- */
 function renderWeek(){
   const end=new Date(weekStart);end.setDate(end.getDate()+6);
