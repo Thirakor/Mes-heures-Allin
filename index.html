@@ -39,12 +39,15 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background
 header.top .in{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px;display:flex;flex-direction:column;gap:12px}
 .brand{display:flex;justify-content:space-between;align-items:center}
 .brand b{font-family:var(--display);font-size:22px;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:9px;color:var(--head-fg)}
-.brand .logo{background:#fff;border-radius:8px;padding:5px 8px;display:flex;align-items:center}
+.brand .logo{background:#fff;border-radius:8px;padding:5px 8px;display:flex;align-items:center;flex:none}
 .brand .logo img{height:30px;width:auto;display:block}
 .brand b::before{content:"";width:10px;height:18px;background:#c2312a;transform:skewX(-14deg);border-radius:2px}
 .brand .hbtns{display:flex;gap:6px}
 .brand .hbtns button{white-space:nowrap;padding:6px 10px}
 @media (max-width:380px){.brand .hbtns button{font-size:13px;padding:5px 8px}.brand .logo img{height:26px}}
+/* 3 boutons (option note de frais) : libellés courts, et sans icône sur les petits écrans */
+.brand .hbtns.three{gap:4px}
+@media (max-width:400px){.brand .hbtns.three button::before{display:none}.brand .hbtns.three button{padding:5px 9px}}
 .rc-ot{border-top:1px solid var(--line)}
 .rc-ot:first-child{border-top:0}
 .rc-ot summary{list-style:none;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 0;font-weight:400}
@@ -297,10 +300,12 @@ main section:not([hidden]){animation:fadeUp .22s ease}
 @media (prefers-reduced-motion:reduce){main section:not([hidden]),.card.swap,.toast:not([hidden]),.toast .ok,.toast .ok svg{animation:none}.toast .ok svg{stroke-dashoffset:0}}
 
 .status{font-size:12px;color:var(--muted);text-align:center}
+.opt{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink);font-weight:600;padding:6px 0}
+.opt input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--rose)}
 </style>
 
 <header class="top"><div class="in">
-  <div class="brand"><span class="logo"><img id="logoImg" alt="Allin – Groupe Hisma"></span><span class="hbtns"><button id="btnRecap" class="ic i-clip" type="button">Récap OT</button><button id="btnProfil" class="ic i-user" type="button">Mon profil</button></span></div>
+  <div class="brand"><span class="logo"><img id="logoImg" alt="Allin – Groupe Hisma"></span><span class="hbtns"><button id="btnRecap" class="ic i-clip" type="button">Récap OT</button><button id="btnFrais" class="ic i-fork" type="button" hidden>Frais</button><button id="btnProfil" class="ic i-user" type="button">Mon profil</button></span></div>
 </div></header>
 
 <main class="wrap">
@@ -315,6 +320,9 @@ main section:not([hidden]){animation:fadeUp .22s ease}
     <div class="row"><label>Matricule<input id="pMat" autocapitalize="characters"></label><label>Lieu (feuille d'heures)<input id="pLieu" placeholder="Ex : CZ" autocapitalize="characters"></label></div>
     <div class="row"><label>Pause midi : début<select id="pMidiS" class="qt"></select></label><label>Pause midi : fin<select id="pMidiE" class="qt"></select></label></div>
     <p class="hint">Ajoutée automatiquement chaque jour où tu saisis une intervention. Tu peux la changer ou la retirer jour par jour.</p>
+    <label class="opt"><input type="checkbox" id="pFrais"> Note de frais (feuille rose)</label>
+    <p class="hint">Ajoute un onglet « Frais » : tu photographies tes tickets, le téléphone les lit lui-même (rien n'est envoyé sur Internet) et la note de frais du mois s'imprime comme la feuille rose.</p>
+    <label id="pLieuFBox" hidden>Lieu de travail (note de frais)<input id="pLieuF" placeholder="Ex : Coulonges"></label>
     <p class="err" id="pErr" hidden></p>
     <button class="btn primary big" id="pSave" type="button">Enregistrer</button>
   </div>
@@ -324,6 +332,63 @@ main section:not([hidden]){animation:fadeUp .22s ease}
     <button class="btn" id="accExport" type="button">📤 Exporter une sauvegarde</button>
     <p class="hint" id="bkLast"></p>
     <label class="btn" style="text-align:center;cursor:pointer">📥 Importer une sauvegarde<input id="accImport" type="file" accept=".json,application/json" hidden></label>
+  </div>
+</section>
+
+<!-- FRAIS (option du profil) -->
+<section id="vFrais" hidden>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="nav">
+      <button class="icon-btn" id="mPrev" type="button" aria-label="Mois précédent">‹</button>
+      <div class="lbl"><h2 id="mTitle">Mois</h2><small>Note de frais</small></div>
+      <button class="icon-btn" id="mNext" type="button" aria-label="Mois suivant">›</button>
+    </div>
+
+    <label class="scan ic i-cam" id="scanBox"><span id="scanTxt">Photographier un ticket</span><input type="file" id="scanInput" accept="image/*" capture="environment"></label>
+    <p class="hint" id="scanHint">Le téléphone lit le ticket lui-même : vérifie toujours le montant et la TVA avant d'enregistrer.</p>
+    <div class="row">
+      <button class="btn ic i-pen" id="addManual" type="button">Saisir sans ticket</button>
+      <button class="btn ic i-fork" id="addForfait" type="button">Forfait repas 15 €</button>
+    </div>
+
+    <div class="card" id="expForm" hidden>
+      <div class="preview"><img id="eImg" alt="Ticket" hidden><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px"><h2 id="efTitle">Ticket</h2><p class="hint" id="eStatus"></p></div></div>
+      <div class="row"><label>Date<input type="date" id="eDate"></label>
+        <label>Type<select id="eCat">
+          <option value="repas">Repas (frais réels)</option>
+          <option value="formation">Repas formation (sans plafond 15 €)</option>
+          <option value="forfait">Repas forfait 15 €</option>
+          <option value="carburant">Gazoil</option>
+          <option value="peage">Péage</option>
+          <option value="divers">Divers</option>
+        </select></label></div>
+      <div class="row"><label>Montant TTC (€)<input id="eTtc" inputmode="decimal"></label><label>dont TVA (€)<input id="eTva" inputmode="decimal"></label></div>
+      <div class="row"><label>N° OT<input id="eOt" inputmode="numeric"></label><label>Client / Observation<input id="eObs" list="clients"></label></div>
+      <p class="err" id="eErr" hidden></p>
+      <div class="row">
+        <button class="btn ghost" id="eCancel" type="button">Annuler</button>
+        <button class="btn" id="eDel" type="button" hidden>Supprimer</button>
+        <button class="btn rose" id="eSave" type="button">Enregistrer</button>
+      </div>
+    </div>
+
+    <div class="sum">
+      <div><small>Repas (forfait)</small><b id="sRepas">0,00</b></div>
+      <div><small>Gazoil</small><b id="sGaz">0,00</b></div>
+      <div><small>Péage & divers</small><b id="sDiv">0,00</b></div>
+      <div><small>dont TVA</small><b id="sTva">0,00</b></div>
+      <div><small>Tickets</small><b id="sNb">0</b></div>
+      <div class="all"><small>Total frais</small><b id="sTot">0,00</b></div>
+    </div>
+
+    <div class="card"><div class="tasks" id="expList"></div></div>
+
+    <div class="sticky-foot">
+      <button class="btn big ic i-eye" id="mView" type="button" hidden>Visualiser la note de frais</button>
+      <div id="mPreview" class="pdf-prev" hidden></div>
+      <div class="row" hidden><button class="btn ic i-dl" id="mPdf" type="button" style="background:var(--ink);color:var(--bg);border-color:var(--ink)">Télécharger le PDF</button><button class="btn ic i-print" id="mPrint" type="button">Imprimer</button><button class="btn ic i-mail" id="mMail" type="button">Envoyer par mail</button></div>
+      <div class="status" id="mInfo"></div>
+    </div>
   </div>
 </section>
 
@@ -489,12 +554,15 @@ function midiOf(k){const dd=dayDoc(k);if(hasOwn(dd,"midi"))return dd.midi||null;
 const midiAuto=k=>!hasOwn(dayDoc(k),"midi");
 const dayDoc=k=>docs.get("j_"+k)||{tasks:[],hs:[]};
 
-function setView(v){view=v;$("vHeures").hidden=v!=="H";$("vProfil").hidden=v!=="P";$("vRecap").hidden=v!=="R";
-  $("btnProfil").textContent=v==="P"?"Mes heures":"Mon profil";$("btnRecap").textContent=v==="R"?"Mes heures":"Récap OT";
-  if(v==="P"){const p=profil();$("pPrenom").value=p.prenom||"";$("pNom").value=p.nom||"";$("pMat").value=p.matricule||"";$("pLieu").value=p.lieu||"";const m=p.midi||MIDI_DEF;setT("pMidiS",m.start);setT("pMidiE",m.end);$("pErr").hidden=true}
+// boutons du haut : avec l'option note de frais il y en a 3, on raccourcit les libellés
+function hdrLabels(){const v=view,f3=!!profil().frais,back=f3?"Heures":"Mes heures";document.querySelector(".brand .hbtns").classList.toggle("three",f3);$("btnFrais").hidden=!f3;
+  $("btnProfil").textContent=v==="P"?back:f3?"Profil":"Mon profil";$("btnRecap").textContent=v==="R"?back:"Récap OT";$("btnFrais").textContent=v==="F"?back:"Frais"}
+function setView(v){view=v;$("vHeures").hidden=v!=="H";$("vFrais").hidden=v!=="F";$("vProfil").hidden=v!=="P";$("vRecap").hidden=v!=="R";
+  hdrLabels();if(v!=="F")closeExp();
+  if(v==="P"){const p=profil();$("pPrenom").value=p.prenom||"";$("pNom").value=p.nom||"";$("pMat").value=p.matricule||"";$("pLieu").value=p.lieu||"";const m=p.midi||MIDI_DEF;setT("pMidiS",m.start);setT("pMidiE",m.end);$("pFrais").checked=!!p.frais;$("pLieuF").value=p.lieuFrais||"";syncFraisOpt();$("pErr").hidden=true}
   window.scrollTo(0,0);render()}
 $("btnProfil").onclick=()=>{if(view==="P"&&!docs.get("profil")){$("pErr").textContent="Enregistre d'abord ton profil.";$("pErr").hidden=false;return}setView(view==="P"?"H":"P")};
-$("pSave").onclick=()=>{const p={prenom:$("pPrenom").value.trim(),nom:$("pNom").value.trim(),matricule:$("pMat").value.trim().toUpperCase(),lieu:$("pLieu").value.trim(),midi:toMin($("pMidiE").value)>toMin($("pMidiS").value)?{start:$("pMidiS").value,end:$("pMidiE").value}:MIDI_DEF};
+$("pSave").onclick=()=>{const p={prenom:$("pPrenom").value.trim(),nom:$("pNom").value.trim(),matricule:$("pMat").value.trim().toUpperCase(),lieu:$("pLieu").value.trim(),frais:$("pFrais").checked,lieuFrais:$("pLieuF").value.trim(),midi:toMin($("pMidiE").value)>toMin($("pMidiS").value)?{start:$("pMidiS").value,end:$("pMidiE").value}:MIDI_DEF};
   if(!p.nom||!p.prenom){$("pErr").textContent="Indique au moins ton nom et ton prénom.";$("pErr").hidden=false;return}
   put("profil",p);$("pWelcome").hidden=true;$("pHint").hidden=false;toast("Profil enregistré");setView("H")};
 
@@ -502,7 +570,8 @@ function render(){
   // clients connus
   const cl=new Set();for(const [k,v] of docs){if(k.startsWith("j_"))(v.tasks||[]).forEach(t=>t.client&&cl.add(t.client));}
   $("clients").innerHTML=[...cl].slice(0,60).map(c=>`<option value="${esc(c)}">`).join("");knownClients=[...cl];
-  if(view==="H")renderWeek();if(view==="R")renderRecap();
+  hdrLabels();if(view==="F"&&!profil().frais){setView("H");return}
+  if(view==="H")renderWeek();if(view==="R")renderRecap();if(view==="F")renderMonth();
 }
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 /* ---------- RÉCAP PAR OT (calculé depuis la feuille d'heures, rien n'est enregistré en plus) ---------- */
@@ -540,6 +609,146 @@ function renderRecap(){const tout=recapData(),q=$("rcSearch").value.trim().toLow
     rcRetirer(o)});
   $("rcList").querySelectorAll(".rc-day").forEach(b=>b.onclick=()=>{selDay=b.dataset.k;weekStart=mondayOf(parseIso(selDay));loadDayExtras();setView("H")})}
 $("rcSearch").addEventListener("input",()=>renderRecap());
+/* ---------- FRAIS (option « Note de frais » du profil) ---------- */
+let editExp=null;
+/* ---------- FRAIS ---------- */
+const CAT={repas:"Repas",formation:"Formation",forfait:"Forfait",carburant:"Gazoil",peage:"Péage",divers:"Divers"};
+function monthExp(){const p=month.getFullYear()+"-"+pad(month.getMonth()+1);return [...docs].filter(([k,v])=>k.startsWith("f_")&&(v.date||"").startsWith(p)).map(([k,v])=>({...v,id:k})).sort((a,b)=>a.date.localeCompare(b.date))}
+function renderMonth(){
+  $("mTitle").textContent=MOIS[month.getMonth()].replace(/^./,c=>c.toUpperCase())+" "+month.getFullYear();
+  const L=monthExp();let r=0,g=0,dv=0,tv=0;
+  // repas : par jour, le forfait = frais réels plafonnés à 15 €
+  const rj={};
+  L.forEach(e=>{const m=e.cat==="forfait"?15:num(e.ttc);if(e.cat==="repas")rj[e.date]=(rj[e.date]||0)+m;else if(e.cat==="formation")r+=m;else if(e.cat==="forfait")r+=15;else if(e.cat==="carburant")g+=m;else dv+=m;tv+=num(e.tva)});
+  for(const k in rj)r+=Math.min(rj[k],15);
+  $("sRepas").textContent=eur(r);$("sGaz").textContent=eur(g);$("sDiv").textContent=eur(dv);$("sTva").textContent=eur(tv);$("sNb").textContent=L.length;$("sTot").textContent=eur(r+g+dv)+" €";
+  $("expList").innerHTML=L.length?L.map((e,i)=>{const d=parseIso(e.date),meme=i>0&&L[i-1].date===e.date;return `<button type="button" class="exp${meme?" meme":""}" data-id="${esc(e.id)}"><span class="dt">${meme?"":`${d.getDate()}<small>${JOURS[d.getDay()]}</small>`}</span><span class="c"><b><span class="chip${e.cat==="carburant"?" g":""}">${esc(CAT[e.cat]||e.cat)}</span>${esc(e.commerce||"")}</b><span>${e.ot?"OT "+esc(e.ot)+" · ":""}${esc(e.obs||"")}</span></span><span class="m">${eur(e.cat==="forfait"?15:num(e.ttc))} €</span></button>`}).join("")
+    :`<p class="empty">Aucun frais ce mois-ci. Prends un ticket en photo : la date, le montant et la TVA se remplissent tout seuls (à vérifier).</p>`;
+  $("expList").querySelectorAll(".exp").forEach(b=>b.onclick=()=>openExp(L.find(x=>x.id===b.dataset.id)));
+}
+$("mPrev").onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()-1,1);renderMonth()};
+$("mNext").onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()+1,1);renderMonth()};
+
+function defaultDate(){const t=iso(today);const p=month.getFullYear()+"-"+pad(month.getMonth()+1);return t.startsWith(p)?t:p+"-01"}
+function openExp(e,opts={}){
+  editExp=e&&e.id?e:null;$("eErr").hidden=true;
+  $("efTitle").textContent=editExp?"Modifier le frais":(opts.title||"Nouveau frais");
+  $("eDate").value=e?.date||defaultDate();$("eCat").value=e?.cat||"repas";$("eTtc").value=e?.ttc!=null&&e?.ttc!==""?String(e.ttc).replace(".",","):"";$("eTva").value=e?.tva!=null&&e?.tva!==""?String(e.tva).replace(".",","):"";
+  $("eOt").value=e?.ot||"";$("eObs").value=e?.obs||"";$("eDel").hidden=!editExp;$("eStatus").textContent=opts.status||(e?.commerce||"");
+  $("eImg").hidden=!opts.img;if(opts.img)$("eImg").src=opts.img;
+  syncCat();$("expForm").hidden=false;$("expForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function syncCat(){const f=$("eCat").value==="forfait";$("eTtc").disabled=f;$("eTva").disabled=f;if(f){$("eTtc").value="15,00";$("eTva").value=""}}
+$("eCat").onchange=syncCat;
+function closeExp(){$("expForm").hidden=true;editExp=null}
+$("eCancel").onclick=closeExp;
+$("addManual").onclick=()=>openExp(null);
+$("addForfait").onclick=()=>openExp({cat:"forfait"},{title:"Forfait repas"});
+$("eSave").onclick=()=>{
+  const cat=$("eCat").value;const ttc=cat==="forfait"?15:num($("eTtc").value);
+  if(!$("eDate").value){$("eErr").textContent="Choisis la date du ticket.";$("eErr").hidden=false;return}
+  if(!ttc){$("eErr").textContent="Indique le montant TTC.";$("eErr").hidden=false;return}
+  const id=editExp?.id||"f_"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  const prev=editExp||{};
+  put(id,{date:$("eDate").value,cat,ttc,tva:cat==="forfait"?0:num($("eTva").value),ot:$("eOt").value.trim(),obs:$("eObs").value.trim(),commerce:prev.commerce||lastScanCommerce||""});
+  lastScanCommerce="";
+  const d=parseIso($("eDate").value);if(d.getMonth()!==month.getMonth()||d.getFullYear()!==month.getFullYear())month=new Date(d.getFullYear(),d.getMonth(),1);
+  closeExp();toast("Frais enregistré");renderMonth();
+};
+$("eDel").onclick=()=>{if(!editExp)return;if($("eDel").dataset.c!=="1"){$("eDel").dataset.c="1";$("eDel").textContent="Confirmer ?";setTimeout(()=>{$("eDel").dataset.c="";$("eDel").textContent="Supprimer"},3000);return}
+  del(editExp.id);$("eDel").dataset.c="";$("eDel").textContent="Supprimer";closeExp()};
+
+
+/* ---------- lecture du ticket sur le téléphone (Tesseract, sans IA, rien n'est envoyé) ----------
+   Le module de lecture (lib/tesseract/, environ 5 Mo) n'est chargé qu'au premier ticket photographié,
+   puis gardé par le téléphone. La lecture donne du texte brut : on y cherche la date, le total TTC, la TVA. */
+let ocrWorker=null, ocrBusy=false, lastScanCommerce="";
+const TESS="lib/tesseract/";
+function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>ko(new Error("script"));document.head.appendChild(s)})}
+async function ocrGet(onProgress){
+  if(ocrWorker)return ocrWorker;
+  if(!window.Tesseract)await loadScript(TESS+"tesseract.min.js");
+  ocrWorker=await Tesseract.createWorker("fra",1,{workerPath:TESS+"worker.min.js",corePath:TESS,langPath:TESS,gzip:true,
+    logger:m=>{if(onProgress&&m.status==="recognizing text")onProgress(m.progress)}});
+  return ocrWorker}
+/* photo réduite (et éclaircie en noir et blanc) : la lecture est plus rapide et plus fiable */
+async function ticketCanvas(blob){const bmp=await createImageBitmap(blob);const s=Math.min(1,2000/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);const x=c.getContext("2d");
+  x.filter="grayscale(1) contrast(1.4)";x.drawImage(bmp,0,0,c.width,c.height);return c}
+
+/* ----- analyse du texte lu (fonction pure, testable à part) ----- */
+const MOIS_C={jan:1,janv:1,fev:2,"fév":2,fevr:2,"févr":2,mar:3,mars:3,avr:4,mai:5,juin:6,juil:7,aou:8,"aoû":8,aout:8,"août":8,sep:9,sept:9,oct:10,nov:11,dec:12,"déc":12};
+function ticketAmounts(line){const out=[];
+  // 12,50 · 12.50 · 1 234,56 · « 12, 50 » (espace lu par erreur) ; on ignore les taux (10,00 %)
+  const re=/(\d{1,3}(?:[ .]\d{3})+|\d{1,5})\s?[,.]\s?(\d{2})(?!\d)(\s*%)?/g;let m;
+  while((m=re.exec(line))){if(m[3])continue;const v=parseFloat(m[1].replace(/[ .]/g,"")+"."+m[2]);if(v>0&&v<100000)out.push(v)}
+  return out}
+function parseTicket(text,now=new Date()){
+  const lines=String(text||"").split(/\n/).map(l=>l.replace(/\s+/g," ").trim()).filter(Boolean);
+  const N=s=>s.toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  const r={date:null,ttc:null,tva:null,cat:null,commerce:"",sure:false};
+  /* date : la première date plausible (pas dans le futur, moins d'un an) */
+  const lim=new Date(now);lim.setFullYear(lim.getFullYear()-1);const demain=new Date(now);demain.setDate(demain.getDate()+1);
+  const okDate=(d,m,y)=>{if(y<100)y+=2000;if(m<1||m>12||d<1||d>31)return null;const x=new Date(y,m-1,d);if(x.getMonth()!==m-1||x>demain||x<lim)return null;return x.getFullYear()+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")};
+  for(const l of lines){let m,re=/(?<!\d)(\d{1,2})\s?[\/.\-]\s?(\d{1,2})\s?[\/.\-]\s?(\d{4}|\d{2})(?!\d)/g;
+    while(!r.date&&(m=re.exec(l)))r.date=okDate(+m[1],+m[2],+m[3]);
+    if(!r.date){const t=l.toLowerCase().match(/(?<!\d)(\d{1,2})\s+([a-zéûè]{3,5})\.?\s+(\d{4})/);if(t&&MOIS_C[t[2]])r.date=okDate(+t[1],MOIS_C[t[2]],+t[3])}
+    if(r.date)break}
+  /* total payé : par ordre de confiance, la ligne « net à payer », « à payer », « total TTC », « total »… */
+  const KEYS=[/NET\s*A\s*PAYER/,/A\s*PAYER/,/TOTAL\s*T\.?T\.?C/,/MONTANT\s*T\.?T\.?C/,/T\.?T\.?C/,/^TOTAL|\bTOTAL\b(?!\s*ENERGIE)/,/^MONTANT\b/,/\bCB\b|CARTE|C\.B\.|ESPECES|PAYE/];
+  const isHT=u=>/\bH\.?T\b|HORS\s*TAXE|SOUS[\s-]*TOTAL/.test(u)&&!/T\.?T\.?C/.test(u), isTVA=u=>/T\.?V\.?A|\bTAXE/.test(u)&&!/T\.?T\.?C/.test(u);
+  for(const k of KEYS){for(let i=0;i<lines.length&&r.ttc==null;i++){const u=N(lines[i]);if(!k.test(u)||isHT(u)||isTVA(u))continue;
+      let a=ticketAmounts(lines[i]);if(!a.length&&lines[i+1])a=ticketAmounts(lines[i+1]); // montant parfois sur la ligne suivante
+      if(a.length)r.ttc=a[a.length-1]}
+    if(r.ttc!=null){r.sure=true;break}}
+  if(r.ttc==null){const all=lines.flatMap(ticketAmounts);if(all.length)r.ttc=Math.max(...all)} // à défaut : le plus gros montant (à vérifier)
+  /* TVA : lignes « TVA » ; un montant inférieur à 21 % du TTC. Si une ligne « total TVA » existe, elle seule compte. */
+  if(r.ttc){const lim=r.ttc*0.21+0.01;let tot=null,sum=0,seen=new Set();
+    for(const l of lines){const u=N(l);if(!/T\.?V\.?A/.test(u))continue;// plusieurs taux sur la même ligne (« TVA 5,5% 0,10 TVA 10% 0,55 ») : un montant par taux
+      const parts=l.split(/(?=T\.?V\.?A)/i).map(x=>ticketAmounts(x).filter(v=>v<=lim&&v<r.ttc)).filter(a=>a.length);if(!parts.length)continue;
+      const v=parts.reduce((t,a)=>t+Math.max(...a),0);if(/TOTAL/.test(u)){tot=v;break}const key=v.toFixed(2);if(!seen.has(key)){seen.add(key);sum+=v}}
+    let tva=tot!=null?tot:sum||null;
+    if(tva==null){const ht=lines.find(l=>/\bH\.?T\b|HORS\s*TAXE/.test(N(l))&&/TOTAL|MONTANT/.test(N(l)));const a=ht?ticketAmounts(ht):[];if(a.length){const d=r.ttc-a[a.length-1];if(d>0&&d<=lim)tva=d}}
+    if(tva!=null&&tva<=lim)r.tva=Math.round(tva*100)/100}
+  /* type de frais d'après les mots du ticket */
+  const T=N(lines.join(" "));
+  if(/GAZOLE|GASOIL|GAZOIL|DIESEL|CARBURANT|SP\s?95|SP\s?98|E10|ADBLUE|\bLITRES?\b|\bL\s?X\b/.test(T))r.cat="carburant";
+  else if(/PEAGE|AUTOROUTE|VINCI|SANEF|APRR|\bASF\b|COFIROUTE|PARKING|STATIONNEMENT/.test(T))r.cat="peage";
+  else if(/RESTAU|BRASSERIE|BOULANG|SANDWICH|MENU|\bPLAT\b|DESSERT|BOISSON|\bCAFE\b|PIZZ|SNACK|KEBAB|TRAITEUR|COUVERT|BURGER|MC\s?DO|BOULANGERIE|PATISS/.test(T))r.cat="repas";
+  /* enseigne : la première ligne avec des lettres (souvent le nom en haut du ticket) */
+  const c=lines.find(l=>{const lt=(l.match(/[A-Za-zÀ-ÿ]/g)||[]).length;return lt>=3&&lt>=l.length*0.6&&!/TICKET|FACTURE|BIENVENUE|^TEL|SIRET|^\W/i.test(l)});
+  if(c)r.commerce=c.replace(/[^\wÀ-ÿ'&\- ]/g,"").trim().slice(0,30);
+  return r}
+
+$("scanInput").onchange=async ev=>{
+  const file=ev.target.files[0];ev.target.value="";if(!file)return;
+  if(ocrBusy){toast("Lecture en cours, patiente un instant");return}
+  let cv=null;try{cv=await ticketCanvas(file)}catch(e){}
+  const url=URL.createObjectURL(file);lastScanCommerce="";
+  openExp(null,{img:url,title:"Ticket",status:"Lecture du ticket…"});
+  if(!cv){$("eStatus").textContent="Photo illisible : complète à la main.";return}
+  ocrBusy=true;$("eSave").disabled=true;
+  const st=t=>{$("eStatus").innerHTML='<span class="spin"></span> '+esc(t)};
+  st(ocrWorker?"Lecture du ticket…":"Préparation de la lecture (la 1re fois, quelques secondes)…");
+  try{
+    const w=await ocrGet(p=>st("Lecture du ticket… "+Math.round(p*100)+" %"));st("Lecture du ticket…");
+    const {data}=await w.recognize(cv);const r=parseTicket(data.text);
+    if(r.date)$("eDate").value=r.date;
+    if(r.cat)$("eCat").value=r.cat;
+    if(r.ttc!=null)$("eTtc").value=eur(r.ttc);
+    if(r.tva!=null)$("eTva").value=eur(r.tva);
+    lastScanCommerce=r.commerce||"";syncCat();
+    const manque=[r.date?"":"la date",r.tva!=null?"":"la TVA"].filter(Boolean);
+    $("eStatus").textContent=(r.commerce?r.commerce+" · ":"")+(r.ttc==null?"Montant non trouvé : complète à la main.":!r.sure?"Montant deviné : vérifie-le bien.":"Vérifie le montant et la TVA.")+(manque.length&&r.ttc!=null?" À compléter : "+manque.join(", ")+".":"");
+  }catch(e){
+    $("eStatus").textContent=!ocrWorker?"Lecture impossible pour l'instant (la 1re fois, il faut du réseau) : complète à la main.":"Ticket illisible : complète à la main.";
+  }finally{ocrBusy=false;$("eSave").disabled=false}
+};
+
+function syncFraisOpt(){$("pLieuFBox").hidden=!$("pFrais").checked}
+$("pFrais").onchange=syncFraisOpt;
+$("btnFrais").onclick=()=>{if(!docs.get("profil")){toast("Enregistre d'abord ton profil");return}if(view==="H"&&!$("taskForm").hidden)closeTask();setView(view==="F"?"H":"F")};
+
 /* ---------- HEURES ---------- */
 function renderWeek(){
   const end=new Date(weekStart);end.setDate(end.getDate()+6);
@@ -799,6 +1008,46 @@ function shareAgain(file){return new Promise((ok,ko)=>{
   document.body.appendChild(box);const close=()=>box.remove();
   box.querySelector(".sa-no").onclick=()=>{close();const x=new Error("annulé");x.code="cancelled";ko(x)};
   box.querySelector(".sa-go").onclick=()=>{navigator.share({files:[file]}).then(()=>{close();ok("saved")},e=>{if(e&&e.name==="AbortError"){close();const x=new Error("annulé");x.code="cancelled";ko(x)}else toast("Le téléphone a refusé, réessaie")})}})}
+function noteFrais(doc,y,m,list,p){
+  /* M : marge en mm, la même en haut, en bas, à gauche et à droite (changer ce seul chiffre suffit) */
+  const M=10,X=M,R0=210-M;doc.setLineWidth(.3);
+  doc.rect(X,M,66,11);doc.setFontSize(9.5);doc.setFont("helvetica","bold");doc.text("Société :",X+3,M+7);doc.addImage(LOGO,"PNG",X+21,M+1,23,9);
+  doc.rect(R0-114,M,114,15);doc.setFontSize(9);
+  // xr : limite à droite de la valeur (la valeur est raccourcie si elle dépasse)
+  const kv=(k,v,x,yy,xr)=>{doc.setFont("helvetica","bold");doc.text(k,x,yy);const vx=x+doc.getTextWidth(k)+1.5;doc.setFont("helvetica","normal");doc.text(fit(doc,v||"",xr-vx),vx,yy)};
+  // colonne de droite (Prénom, Période) 50 mm avant le bord droit du cadre : plus de place pour le lieu de travail
+  kv("Nom :",p.nom,R0-111,M+5.5,R0-52);kv("Prénom :",p.prenom,R0-50,M+5.5,R0-2);kv("Lieu de travail :",p.lieuFrais||"Coulonges",R0-111,M+12,R0-52);kv("Période :",MOIS[m].replace(/^./,c=>c.toUpperCase())+" "+y,R0-50,M+12,R0-2);
+  doc.rect(X,M+20,72,10);doc.setFont("helvetica","bold");doc.setFontSize(17);doc.text("NOTE DE FRAIS",X+36,M+27.5,{align:"center"});
+  const cols=[["Date",14],["Frais réels",20],["Forfait 15 €",20],["Frais Gazoil TTC",22],["Frais péage & Divers TTC",23],["dont TVA",18],["N° OT",19],["Client / Observation",46]].map(c=>[c[0],c[1]*(R0-X)/182]); /* colonnes élargies d'une marge à l'autre */
+  let cx=X;const xs=cols.map(c=>{const a=cx;cx+=c[1];return a});const R=cx;
+  /* lignes agrandies : le cadre « Montant » finit à M mm du bas */ const ht=M+30,hb=M+44,rh=(297-M-14-hb)/31;doc.setFontSize(8);
+  // en-tête : "Frais de repas" regroupe colonnes 1 et 2
+  doc.rect(X,ht,R-X,hb-ht);
+  doc.text("Date",xs[0]+cols[0][1]/2,M+38,{align:"center"});doc.text("Frais de repas",(xs[1]+xs[3])/2,M+34.5,{align:"center"});doc.line(xs[1],M+37,xs[3],M+37);
+  doc.setFont("helvetica","normal");doc.text("Frais réels",xs[1]+cols[1][1]/2,M+41.5,{align:"center"});doc.text(["Forfait","15 €"],xs[2]+cols[2][1]/2,M+40,{align:"center"});doc.setFont("helvetica","bold");
+  [[3,["Frais Gazoil","TTC"]],[4,["Frais péage","& Divers","TTC"]],[5,["dont","TVA"]],[6,["N°","OT"]],[7,["Client / Observation"]]].forEach(([i,l])=>doc.text(l,xs[i]+cols[i][1]/2,M+37.5-(l.length-1)*1.6+1,{align:"center"}));
+  [1,3,4,5,6,7].forEach(i=>doc.line(xs[i],ht,xs[i],hb+31*rh));doc.line(xs[2],M+37,xs[2],hb+31*rh);
+  doc.setFont("helvetica","normal");
+  // agrégation par jour
+  const byDay={};list.forEach(e=>{const dn=parseIso(e.date).getDate();(byDay[dn]=byDay[dn]||[]).push(e)});
+  const T=[0,0,0,0,0];let TF=0; // TF : repas de formation, remboursés aux frais réels
+  for(let i=1;i<=31;i++){const yy=hb+(i-1)*rh;doc.line(X,yy+rh,R,yy+rh);doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.text(String(i),xs[0]+cols[0][1]/2,yy+rh/2+1.2,{align:"center"});doc.setFont("helvetica","normal");
+    const L=byDay[i];if(!L)continue;const s=[0,0,0,0,0];let sf=0;const ots=new Set(),obs=[];
+    L.forEach(e=>{const v=e.cat==="forfait"?15:num(e.ttc);if(e.cat==="formation"){s[0]+=v;sf+=v}else if(e.cat==="repas")s[0]+=v;else if(e.cat==="forfait")s[1]+=v;else if(e.cat==="carburant")s[2]+=v;else s[3]+=v;s[4]+=num(e.tva);if(e.ot)ots.add(e.ot);const o=e.obs||(e.cat!=="forfait"?e.commerce:"");if(o&&!obs.includes(o))obs.push(o)});
+    s[1]+=Math.min(s[0]-sf,15)+sf; // formation : frais réels recopiés en entier, sans plafond // forfait : frais réels recopiés, plafonnés à 15 €
+    doc.setFontSize(8.2);s.forEach((v,k)=>{T[k]+=v;if(v)doc.text(eur(v),xs[k+1]+cols[k+1][1]-1.5,yy+rh/2+1.2,{align:"right"})});
+    doc.setFontSize(7.6);doc.text(fit(doc,[...ots].join(", "),cols[6][1]-2),xs[6]+cols[6][1]/2,yy+rh/2+1.2,{align:"center"});doc.text(fit(doc,obs.join(" / "),cols[7][1]-2),xs[7]+1,yy+rh/2+1.2);
+  }
+  doc.rect(X,hb,R-X,31*rh);
+  const by=hb+31*rh;doc.setFillColor(...GREY);doc.rect(X,by,R-X,4,"FD");
+  const my=by+4;doc.rect(X,my,xs[6]-X,10);for(let k=1;k<=5;k++)doc.line(xs[k],my,xs[k],my+10);
+  doc.setFont("helvetica","bold");{let f=9;doc.setFontSize(f);while(doc.getTextWidth("Montant :")>cols[0][1]-1.5&&f>6){f-=.2;doc.setFontSize(f)}} /* « Montant : » reste dans sa case */
+  doc.text("Montant :",X+cols[0][1]/2,my+6.3,{align:"center"});
+  doc.setFontSize(8.6);T.forEach((v,k)=>doc.text(eur(v),xs[k+1]+cols[k+1][1]-1.5,my+6.3,{align:"right"}));
+  const tot=T[1]+T[2]+T[3];
+  doc.rect(xs[7],my,R-xs[7],10);doc.line(xs[7]+28,my,xs[7]+28,my+10);doc.setFontSize(9);doc.text("TOTAL FRAIS :",xs[7]+2,my+6.3);doc.setFontSize(9.5);doc.text(eur(tot)+" €",R-1,my+6.3,{align:"right"});
+  doc.setFont("helvetica","normal");
+}
 async function deliver(doc,filename,okMsg){
   const blob=doc.output("blob");
   try{const r=await saveFile(filename,blob);if(r==="saved")toast(okMsg||"PDF prêt : ouvre-le et imprime");
@@ -817,11 +1066,11 @@ async function exportBackup(){
 $("accExport").onclick=exportBackup;
 $("accImport").onchange=async ev=>{const fl=ev.target.files[0];ev.target.value="";if(!fl)return;
   try{const o=JSON.parse(await fl.text());const all=o&&o.docs?o.docs:o;
-    // on ne reprend que les heures, les trajets et le profil
-    const ids=Object.keys(all||{}).filter(k=>k==="profil"||k==="rc_masq"||k.startsWith("j_")||((k.startsWith("ot_")||k.startsWith("tr_"))&&all[k]&&all[k].trajet));
+    // on reprend les heures, les trajets, les frais et le profil
+    const ids=Object.keys(all||{}).filter(k=>k==="profil"||k==="rc_masq"||k.startsWith("j_")||k.startsWith("f_")||((k.startsWith("ot_")||k.startsWith("tr_"))&&all[k]&&all[k].trajet));
     if(!ids.length)throw new Error("vide");
-    if(!confirm(`Importer ${ids.length} élément${ids.length>1?"s":""} (journées, profil) ? Les jours déjà saisis seront remplacés.`))return;
-    for(const id of ids){if(id.startsWith("j_")||id==="profil"||id==="rc_masq")docs.set(id,all[id]);else docs.set("tr_"+id.slice(3),{trajet:all[id].trajet})}lsSave();loadDayExtras();render();
+    if(!confirm(`Importer ${ids.length} élément${ids.length>1?"s":""} (journées, frais, profil) ? Les jours déjà saisis seront remplacés.`))return;
+    for(const id of ids){if(id.startsWith("j_")||id.startsWith("f_")||id==="profil"||id==="rc_masq")docs.set(id,all[id]);else docs.set("tr_"+id.slice(3),{trajet:all[id].trajet})}lsSave();loadDayExtras();render();
     toast("Import enregistré : "+ids.length+" élément"+(ids.length>1?"s":""))}catch(e){toast("Ce fichier n'est pas une sauvegarde valide.")}};
 function needLib(){if(!window.jspdf){toast("Le module PDF n'est pas chargé, vérifie ta connexion.");return false}return true}
 
@@ -833,6 +1082,11 @@ function weekDoc(mk=newPdf,quiet){const p=profil();
   keys.forEach((k,i)=>{if(i)doc.addPage();daySheet(doc,k,dayDoc(k),p)});
   return {doc,name:`Heures_S${weekNo(weekStart)}_${weekStart.getFullYear()}.pdf`}}
 $("wPdf").onclick=async()=>{if(!needLib())return;const r=weekDoc();if(r)await deliver(r.doc,r.name)};
+function monthDoc(mk=newPdf,quiet){const L=monthExp();if(!L.length){if(!quiet)toast("Aucun frais ce mois-ci");return null}
+  const doc=mk();
+  noteFrais(doc,month.getFullYear(),month.getMonth(),L,profil());
+  return {doc,name:`Note_de_frais_${pad(month.getMonth()+1)}_${month.getFullYear()}.pdf`}}
+$("mPdf").onclick=async()=>{if(!needLib())return;const r=monthDoc();if(r)await deliver(r.doc,r.name)};
 
 /* envoi par mail : le menu de partage du téléphone s'ouvre avec le PDF, il suffit de choisir Mail et de taper l'adresse */
 async function sendMail(build){
@@ -850,6 +1104,8 @@ async function printDoc(build){
   }catch(e){if(e&&e.name==="AbortError")return}
   await deliver(r.doc,r.name,"PDF prêt : choisis Canon pour imprimer, Mail pour l'envoyer ou « Enregistrer dans Fichiers »")}
 $("wPrint").onclick=()=>printDoc(()=>weekDoc());
+$("mPrint").onclick=()=>printDoc(()=>monthDoc());
+$("mMail").onclick=()=>sendMail(()=>monthDoc());
 /* sauvegarde du PDF de la semaine sur le téléphone : le menu de partage s'ouvre, choisir « Enregistrer dans Fichiers » */
 $("wSave").onclick=async()=>{if(!needLib())return;const r=weekDoc();if(!r)return;
   await deliver(r.doc,r.name,"PDF prêt : choisis « Enregistrer dans Fichiers » pour le garder sur ton téléphone")};
@@ -915,11 +1171,12 @@ function showPdfPreview(box,btn,build,label){if(box.hidden)return;
   if(!r){box.innerHTML=`<p class="empty">Rien à afficher pour l'instant.</p>`;return}
   const n=box.querySelectorAll("canvas").length;const h=document.createElement("p");h.className="hint";h.textContent=n>1?`${n} pages · ${label}`:label;box.prepend(h)}
 function togglePdfPreview(box,btn,build,label,txt){box.hidden=!box.hidden;btn.textContent=box.hidden?txt:"Masquer l'aperçu";if(!box.hidden){showPdfPreview(box,btn,build,label);box.scrollIntoView({behavior:"smooth",block:"start"})}}
-const PV_W="Visualiser la semaine";
-function refreshPdfPreviews(){showPdfPreview($("wPreview"),$("wView"),weekDoc,"Aperçu des feuilles d'heures de la semaine")}
+const PV_W="Visualiser la semaine",PV_M="Visualiser la note de frais";
+function refreshPdfPreviews(){showPdfPreview($("wPreview"),$("wView"),weekDoc,"Aperçu des feuilles d'heures de la semaine");showPdfPreview($("mPreview"),$("mView"),monthDoc,"Aperçu de la note de frais du mois")}
 let pvT=null;const schedulePv=()=>{clearTimeout(pvT);pvT=setTimeout(refreshPdfPreviews,120)};
 $("wView").onclick=()=>togglePdfPreview($("wPreview"),$("wView"),weekDoc,"Aperçu des feuilles d'heures de la semaine",PV_W);
-{const rw=renderWeek;renderWeek=function(...a){const r=rw.apply(this,a);schedulePv();return r}}
+$("mView").onclick=()=>togglePdfPreview($("mPreview"),$("mView"),monthDoc,"Aperçu de la note de frais du mois",PV_M);
+{const rw=renderWeek,rm=renderMonth;renderWeek=function(...a){const r=rw.apply(this,a);schedulePv();return r};renderMonth=function(...a){const r=rm.apply(this,a);schedulePv();return r}}
 
 /* ---------- résumé de la semaine, mini-barres et frise de la journée ---------- */
 const OBJ_SEMAINE=39*60;
@@ -955,8 +1212,9 @@ function renderTimeline(){const box=$("dayTl");if(!box)return;const dd=dayDoc(se
 /* ---------- barre d'actions, confirmations animées, transitions ---------- */
 const ABAR={
   H:[["eye","Aperçu","wView"],["share","Partager","wPrint",1]],
+  F:[["eye","Aperçu","mView"],["share","Partager","mPrint",1]],
 };
-function renderBar(){const bar=$("abar");const key=view==="H"?"H":null;
+function renderBar(){const bar=$("abar");const key=view==="H"?"H":view==="F"?"F":null;
   bar.hidden=!key;document.body.classList.toggle("has-bar",!!key);if(!key)return;
   if(bar.dataset.k===key)return;bar.dataset.k=key;
   $("abarIn").innerHTML=ABAR[key].map(([i,t,id,m])=>`<button type="button" class="ic i-${i}${m?" main":""}" data-el="${id}">${t}</button>`).join("");
