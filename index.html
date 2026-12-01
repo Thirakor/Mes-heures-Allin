@@ -857,8 +857,11 @@ $("wSave").onclick=async()=>{if(!needLib())return;const r=weekDoc();if(!r)return
 /* suggestions de clients déjà saisis */
 var knownClients=[];
 /* OT déjà saisis dans les heures : n° → dernier client et dernier matériel connus */
-function otHist(){const H=new Map();
-  for(const k of [...docs.keys()].filter(k=>k.startsWith("j_")).sort()){(docs.get(k).tasks||[]).forEach(t=>{const n=otNorm(t.ot);if(!n||isAtelier(t))return;
+// n° d'OT atelier (saisis au moins une fois avec « atelier » dans le client) : jamais proposés dans « OT déjà saisis »,
+// l'OT atelier du mois en cours est proposé à part, il disparaît donc le 1er du mois suivant
+function atelierNums(){const L=new Set();for(const [k,v] of docs){if(k.startsWith("j_"))(v.tasks||[]).forEach(t=>{const n=otNorm(t.ot);if(n&&/atelier/i.test(t.client||""))L.add(n)})}return L}
+function otHist(){const H=new Map(),AT=atelierNums();
+  for(const k of [...docs.keys()].filter(k=>k.startsWith("j_")).sort()){(docs.get(k).tasks||[]).forEach(t=>{const n=otNorm(t.ot);if(!n||isAtelier(t)||AT.has(n))return;
     const h=H.get(n)||{n,ot:t.ot,client:"",mat:"",last:""};h.ot=t.ot;h.last=k.slice(2);if(t.client)h.client=t.client;if(t.mat)h.mat=t.mat;H.set(n,h)})}
   return H}
 function showSug(on=true){const box=$("clSug"),v=$("tClient").value.trim().toLowerCase(),v1=v.split("\n")[0];
