@@ -316,28 +316,21 @@ main section:not([hidden]){animation:fadeUp .22s ease}
 :root{--panel:#1b242c;--panel-2:#232e38;--panel-line:#33414d;--panel-fg:#eef2f5;--panel-muted:#93a3b1;--win:#0b1014}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--panel:#0c1217;--panel-2:#18212a;--panel-line:#26323d}}
 :root[data-theme="dark"]{--panel:#0c1217;--panel-2:#18212a;--panel-line:#26323d}
-.panel{background:var(--panel);color:var(--panel-fg);border-radius:18px;padding:12px 12px 14px;display:flex;flex-direction:column;gap:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.panel{background:var(--panel);color:var(--panel-fg);border-radius:18px;padding:12px 12px 14px;display:flex;flex-direction:column;gap:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .panel .nav h2{color:var(--panel-fg);font-size:22px}
 .panel .nav .lbl small{color:var(--panel-muted)}
 .panel .icon-btn{background:var(--panel-2);border-color:var(--panel-line);color:var(--panel-fg);width:42px;height:42px}
 .panel .today-btn{background:rgba(255,255,255,.1);color:var(--panel-fg)}
 .sumbar{display:block}
-.meter{display:flex;flex-direction:column;align-items:center;gap:8px}
-.mw{display:flex;align-items:center;gap:4px;background:var(--win);padding:8px 10px;border-radius:10px;box-shadow:inset 0 2px 6px rgba(0,0,0,.7),0 0 0 1px var(--panel-line)}
-.dg{display:block;width:40px;text-align:center;font:800 50px/1.1 var(--display);color:#f5f7f8;font-variant-numeric:tabular-nums;border-radius:4px;
-  background:linear-gradient(#0a0d10 0%,#2b343c 22%,#323c45 50%,#2b343c 78%,#0a0d10 100%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
-.mn{display:flex;gap:4px}
-.mn .dg{background:linear-gradient(#4a100d 0%,#b02a24 22%,#c63129 50%,#b02a24 78%,#4a100d 100%)}
-.mw .sep{font:700 22px/1 var(--display);color:var(--panel-muted);align-self:flex-end;padding:0 3px 8px}
-.mt{margin:0;font-size:14px;color:var(--panel-muted)}
-.mt b{color:var(--panel-fg);font-weight:600;font-variant-numeric:tabular-nums}
-/* jours = histogramme de la semaine ; trait pointillé = 8h */
+.wk-tot{margin:0;text-align:center;line-height:1}
+.wk-tot b{font:700 44px/1 var(--display);color:var(--panel-fg);font-variant-numeric:tabular-nums}
+.wk-tot span{font-size:15px;color:var(--panel-muted)}
+/* jours = histogramme de la semaine (barre pleine = 10h) */
 .days{gap:4px;border-top:1px solid var(--panel-line);padding-top:12px}
 .day{background:none;border:0;color:var(--panel-fg);padding:4px 0 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:1px}
 .day b{font-size:15px;font-weight:600;color:var(--panel-muted)}
 .day span{font-size:13px;color:var(--panel-muted)}
-.day i.mb{order:-1;position:relative;width:22px;height:58px;margin:0 0 6px;border-radius:5px;background:var(--panel-2);display:flex;align-items:flex-end;overflow:hidden;
-  background-image:linear-gradient(to right,var(--panel-muted) 50%,transparent 50%);background-size:4px 1px;background-repeat:repeat-x;background-position:0 20%}
+.day i.mb{order:-1;position:relative;width:22px;height:58px;margin:0 0 6px;border-radius:5px;background:var(--panel-2);display:flex;align-items:flex-end;overflow:hidden}
 .day i.mb u{width:100%;background:#7f9cb4;border-radius:5px 5px 0 0;transition:height .35s ease}
 .day em.hv{font-style:normal;font:600 13px/1.2 var(--display);color:var(--panel-fg);font-variant-numeric:tabular-nums;margin-top:2px}
 .day.sel{background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--panel-line)}
@@ -348,7 +341,6 @@ main section:not([hidden]){animation:fadeUp .22s ease}
 .day.fer i.mb{background-color:transparent;box-shadow:inset 0 0 0 1px var(--panel-line)}
 .day .fl{color:var(--panel-muted)}
 @media (prefers-reduced-motion:reduce){.day i.mb u{transition:none}}
-@media (max-width:360px){.dg{width:34px;font-size:42px}}
 /* feuilles du jour : à plat, sans cadre */
 .card{border:0;border-radius:16px;box-shadow:0 1px 0 var(--line)}
 #dTitle{font-size:22px}
@@ -1259,11 +1251,8 @@ const OBJ_SEMAINE=39*60;
 function dayMinutes(k){const md=midiOf(k);return (dayDoc(k).tasks||[]).reduce((a,t)=>a+taskDur(t,md),0)}
 function renderSummary(){const box=$("sumBar");if(!box)return;
   let tot=0;const per=[];for(let i=0;i<7;i++){const d=new Date(weekStart);d.setDate(d.getDate()+i);const m=dayMinutes(iso(d));per.push(m);tot+=m}
-  const pct=Math.min(100,Math.round(tot/OBJ_SEMAINE*100)),rest=OBJ_SEMAINE-tot;
-  // compteur horaire, comme sur le tableau de bord du tracteur : heures en blanc, minutes sur fond rouge
-  const hh=String(Math.floor(tot/60)).padStart(2,"0"),mm=String(tot%60).padStart(2,"0"),cell=c=>`<span class="dg">${c}</span>`;
-  box.innerHTML=`<div class="meter" role="img" aria-label="${fmtH(tot)} cette semaine"><div class="mw">${[...hh].map(cell).join("")}<span class="sep">h</span><span class="mn">${[...mm].map(cell).join("")}</span></div>
-    <p class="mt">${rest>0?`Encore <b>${fmtH(rest)}</b> pour arriver à ${OBJ_SEMAINE/60}h`:rest===0?`${OBJ_SEMAINE/60}h faites, semaine complète`:`<b>${fmtH(-rest)}</b> au-delà des ${OBJ_SEMAINE/60}h`}</p></div>`;
+  // total de la semaine, simplement
+  box.innerHTML=`<p class="wk-tot"><b>${fmtH(tot)}</b> <span>au total</span></p>`;
   // mini-barres : 8h = barre pleine
   document.querySelectorAll("#days .day").forEach((el,i)=>{let mb=el.querySelector("i.mb");if(!mb){mb=document.createElement("i");mb.className="mb";mb.innerHTML="<u></u>";el.appendChild(mb)}
     mb.firstChild.style.height=Math.min(100,Math.round((per[i]||0)/600*100))+"%";el.title=fmtH(per[i]||0);
