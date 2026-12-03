@@ -1,5 +1,5 @@
 /* Service worker : l'appli s'ouvre même sans réseau, et prend la nouvelle version dès qu'il y en a une. */
-const CACHE = "heures-v10";
+const CACHE = "heures-v11";
 const SHELL = ["./", "index.html", "fonts/barlow-condensed-latin-600-normal.woff2", "fonts/barlow-condensed-latin-700-normal.woff2", "fonts/barlow-condensed-latin-800-normal.woff2", "fonts/barlow-latin-400-normal.woff2", "fonts/barlow-latin-500-normal.woff2", "fonts/barlow-latin-600-normal.woff2", "lib/jspdf-2.5.1.umd.min.js", "manifest.json", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 const CDN = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
