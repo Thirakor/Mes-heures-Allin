@@ -1,9 +1,13 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Mes feuilles Allin</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" sizes="180x180" href="https://thirakor.github.io/Mes-feuilles-Allin/icons/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="https://thirakor.github.io/Mes-feuilles-Allin/icons/icon-192.png"><meta name="theme-color" content="#17201b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Mes feuilles"></head><body>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>Mes heures Allin</title>
 <meta name="theme-color" content="#1d2b38">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mes heures">
 <style>
 /* polices embarquées : rien n'est demandé à Google, et tout marche hors ligne dès la 1re ouverture */
@@ -14,7 +18,7 @@
 @font-face{font-family:"Barlow";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Barlow";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
 </style>
-<script src="lib/jspdf-2.5.1.umd.min.js"></script>
+<script src="lib/jspdf-2.5.1.umd.min.js" defer></script>
 <style>
 /* Layout: one-column phone tool, sticky header with feuille d'heures uniquement, cards only for the day sheet and the ticket form */
 /* Identité Allin : rouge du logo pour l'action, bleu ardoise pour la structure, gris légèrement bleutés */
@@ -351,6 +355,7 @@ main section:not([hidden]){animation:fadeUp .22s ease}
 .total span{font-weight:600}
 .total b{font-size:30px}
 </style>
+</head><body>
 
 <header class="top"><div class="in">
   <div class="brand"><span class="logo"><img id="logoImg" alt="Allin – Groupe Hisma"></span><span class="hbtns"><button id="btnRecap" class="ic i-clip" type="button">Récap OT</button><button id="btnFrais" class="ic i-fork" type="button" hidden>Frais</button><button id="btnProfil" class="ic i-user" type="button">Mon profil</button></span></div>
@@ -453,6 +458,10 @@ main section:not([hidden]){animation:fadeUp .22s ease}
 <!-- HEURES -->
 <section id="vHeures">
   <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="bk-remind" id="instRemind" hidden>
+      <p><b>Installe l'appli sur ton téléphone</b><span id="instTxt"></span></p>
+      <div class="row"><button class="btn ghost" id="instLater" type="button">Plus tard</button><button class="btn primary" id="instNow" type="button" hidden>Installer</button></div>
+    </div>
     <div class="bk-remind" id="bkRemind" hidden>
       <p><b>Sauvegarde tes heures</b><span id="bkTxt"></span></p>
       <div class="row"><button class="btn ghost" id="bkLater" type="button">Plus tard</button><button class="btn primary" id="bkNow" type="button">Sauvegarder</button></div>
@@ -679,7 +688,7 @@ function renderMonth(){
 $("mPrev").onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()-1,1);renderMonth()};
 $("mNext").onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()+1,1);renderMonth()};
 
-function defaultDate(){const t=iso(today);const p=month.getFullYear()+"-"+pad(month.getMonth()+1);return t.startsWith(p)?t:p+"-01"}
+function defaultDate(){const t=iso(new Date());const p=month.getFullYear()+"-"+pad(month.getMonth()+1);return t.startsWith(p)?t:p+"-01"}
 function openExp(e,opts={}){
   editExp=e&&e.id?e:null;$("eErr").hidden=true;
   $("efTitle").textContent=editExp?"Modifier le frais":(opts.title||"Nouveau frais");
@@ -1132,10 +1141,18 @@ async function exportBackup(){
     if(r==="saved")toast(`Sauvegarde prête (${n} élément${n>1?"s":""}) : choisis « Enregistrer dans Fichiers » ou envoie-la par mail`);
   }catch(e){if(e?.code!=="cancelled"&&e?.code!=="declined")toast("Export annulé")}}
 $("accExport").onclick=exportBackup;
+/* un élément de sauvegarde n'est repris que s'il a la bonne forme (un fichier abîmé ou modifié ne doit pas bloquer l'appli) */
+const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v),isStr=v=>v==null||typeof v==="string";
+function importOk(k,v){if(!isObj(v))return false;
+  if(k.startsWith("j_"))return /^j_\d{4}-\d{2}-\d{2}$/.test(k)&&(v.tasks==null||Array.isArray(v.tasks)&&v.tasks.every(t=>isObj(t)&&isStr(t.start)&&isStr(t.end)&&(isStr(t.ot)||typeof t.ot==="number")&&isStr(t.client)&&isStr(t.mat)))
+    &&(v.hs==null||Array.isArray(v.hs)&&v.hs.every(h=>isObj(h)&&isStr(h.ot)&&isStr(h.h)))&&(v.midi==null||isObj(v.midi)&&isStr(v.midi.start)&&isStr(v.midi.end))&&isStr(v.lieu)&&isStr(v.absence);
+  if(k.startsWith("f_"))return typeof v.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v.date)&&isStr(v.cat)&&isStr(v.ot)&&isStr(v.obs)&&isStr(v.commerce);
+  if(k==="profil")return ["prenom","nom","matricule","lieu","lieuFrais"].every(f=>isStr(v[f]))&&(v.midi==null||isObj(v.midi)&&isStr(v.midi.start)&&isStr(v.midi.end));
+  return true}
 $("accImport").onchange=async ev=>{const fl=ev.target.files[0];ev.target.value="";if(!fl)return;
   try{const o=JSON.parse(await fl.text());const all=o&&o.docs?o.docs:o;
     // on reprend les heures, les trajets, les frais et le profil
-    const ids=Object.keys(all||{}).filter(k=>k==="profil"||k==="rc_masq"||k.startsWith("j_")||k.startsWith("f_")||((k.startsWith("ot_")||k.startsWith("tr_"))&&all[k]&&all[k].trajet));
+    const ids=Object.keys(all||{}).filter(k=>importOk(k,all[k])&&(k==="profil"||k==="rc_masq"||k.startsWith("j_")||k.startsWith("f_")||((k.startsWith("ot_")||k.startsWith("tr_"))&&all[k].trajet&&typeof all[k].trajet==="object")));
     if(!ids.length)throw new Error("vide");
     if(!confirm(`Importer ${ids.length} élément${ids.length>1?"s":""} (journées, frais, profil) ? Les jours déjà saisis seront remplacés.`))return;
     for(const id of ids){if(id.startsWith("j_")||id.startsWith("f_")||id==="profil"||id==="rc_masq")docs.set(id,all[id]);else docs.set("tr_"+id.slice(3),{trajet:all[id].trajet})}lsSave();loadDayExtras();render();
@@ -1148,7 +1165,7 @@ function weekDoc(mk=newPdf,quiet){const p=profil();
   if(!keys.length){if(!quiet)toast("Aucune heure saisie cette semaine");return null}
   const doc=mk();
   keys.forEach((k,i)=>{if(i)doc.addPage();daySheet(doc,k,dayDoc(k),p)});
-  return {doc,name:`Heures_S${weekNo(weekStart)}_${weekStart.getFullYear()}.pdf`}}
+  return {doc,name:`Heures_S${weekNo(weekStart)}_${new Date(weekStart.getFullYear(),weekStart.getMonth(),weekStart.getDate()+3).getFullYear()}.pdf`}}
 $("wPdf").onclick=async()=>{if(!needLib())return;const r=weekDoc();if(r)await deliver(r.doc,r.name)};
 function monthDoc(mk=newPdf,quiet){const L=monthExp();if(!L.length){if(!quiet)toast("Aucun frais ce mois-ci");return null}
   const doc=mk();
@@ -1302,6 +1319,13 @@ document.addEventListener("focusout",()=>setTimeout(()=>{const a=document.active
 // léger fondu quand on change de jour
 {let lastDay=null;const rw3=renderWeek;renderWeek=function(...a){const r=rw3.apply(this,a);if(lastDay!==null&&lastDay!==selDay){const c=$("tasks").closest(".card");c.classList.remove("swap");void c.offsetWidth;c.classList.add("swap")}lastDay=selDay;return r}}
 
+/* l'appli reste souvent ouverte en arrière-plan : rouverte un autre jour, elle revient sur aujourd'hui
+   (seulement si on était sur le jour d'aujourd'hui et qu'aucune saisie n'est en cours) */
+let jourOuvert=iso(new Date());
+document.addEventListener("visibilitychange",()=>{if(document.hidden)return;const n=new Date(),k=iso(n);if(k===jourOuvert)return;
+  const surAuj=selDay===jourOuvert;jourOuvert=k;
+  if(surAuj&&view==="H"&&$("taskForm").hidden&&$("midiForm").hidden){weekStart=mondayOf(n);selDay=k;loadDayExtras();renderWeek()}});
+
 /* démarrage */
 /* ---------- rappel de sauvegarde : une fois par semaine ---------- */
 const LSB="allin-heures-sauvegarde";
@@ -1318,10 +1342,28 @@ function bkCheck(){const box=$("bkRemind");if(!box)return;
 function bkLastTxt(){const l=daysSince(bkGet().last);$("bkLast").textContent=l==null?"Aucune sauvegarde pour l'instant.":l===0?"Dernière sauvegarde : aujourd'hui.":`Dernière sauvegarde : il y a ${l} jour${l>1?"s":""}.`}
 {const rd2=render;render=function(...a){const r=rd2.apply(this,a);bkLastTxt();return r}}
 $("bkNow").onclick=()=>exportBackup();
+/* ---------- installation sur l'écran d'accueil ----------
+   Ouverte dans Safari sans être installée, l'appli peut perdre ses données si on ne l'ouvre pas pendant quelques semaines
+   (l'iPhone fait le ménage). Installée sur l'écran d'accueil, elle les garde et s'ouvre sans réseau. */
+const installee=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+let instPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instPrompt=e;instCheck()});
+window.addEventListener("appinstalled",()=>{instPrompt=null;instCheck()});
+function instCheck(){const box=$("instRemind");if(!box)return;
+  const due=view==="H"&&!!docs.get("profil")&&!installee()&&!(bkGet().instSnooze>iso(new Date()));
+  box.hidden=!due;if(!due)return;
+  $("instNow").hidden=!instPrompt;
+  $("instTxt").textContent=IOS?"Pour ne pas perdre tes heures et l'ouvrir même sans réseau : touche le bouton Partager de Safari (le carré avec une flèche), puis « Sur l'écran d'accueil »."
+    :instPrompt?"Pour ne pas perdre tes heures et l'ouvrir même sans réseau : touche « Installer »."
+    :"Pour ne pas perdre tes heures et l'ouvrir même sans réseau : ouvre le menu du navigateur (⋮), puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».";
+  if(!$("bkRemind").hidden)box.hidden=true} // un seul rappel à la fois
+$("instNow").onclick=async()=>{if(!instPrompt)return;instPrompt.prompt();try{await instPrompt.userChoice}catch(e){}instPrompt=null;instCheck()};
+$("instLater").onclick=()=>{const d=new Date();d.setDate(d.getDate()+7);bkSet({instSnooze:iso(d)});instCheck()};
 $("bkLater").onclick=()=>{const d=new Date();d.setDate(d.getDate()+2);bkSet({snooze:iso(d)});bkCheck()};
-{const rd=render;render=function(...a){const r=rd.apply(this,a);bkCheck();return r}}
-loadDayExtras();
+{const rd=render;render=function(...a){const r=rd.apply(this,a);bkCheck();instCheck();return r}}
 initStore();
+loadDayExtras();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
 
