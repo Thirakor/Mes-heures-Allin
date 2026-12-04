@@ -1,0 +1,245 @@
+// Tests automatiques de « Mes heures Allin ».
+// Chaque test ouvre l'appli comme sur un téléphone, avec de fausses données. Rien ne sort vers Internet.
+const { test, expect } = require("@playwright/test");
+const fs = require("fs");
+const path = require("path");
+
+const RACINE = path.join(__dirname, "..");
+const ADRESSE = "http://appli.test/";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2" };
+const LS = "allin-heures-v1";
+const PROFIL = { prenom: "Jean", nom: "Dupont", matricule: "123", lieu: "CZ", midi: { start: "12:00", end: "13:00" } };
+
+// Ouvre l'appli. « docs » : ce qui est déjà enregistré sur le téléphone (null = toute première ouverture).
+// « date » : le jour du téléphone (par défaut le mardi 10 mars 2026).
+async function ouvrir(page, docs = { profil: PROFIL }, { date = "2026-03-10T09:00:00+01:00" } = {}) {
+  const erreurs = [];
+  page.on("pageerror", e => erreurs.push(String(e)));
+  page.on("dialog", d => d.accept());
+  await page.clock.setFixedTime(new Date(date));
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.origin + "/" !== ADRESSE) return route.abort(); // rien ne sort vers Internet
+    const f = decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html";
+    const fichier = path.join(RACINE, f);
+    if (!fichier.startsWith(RACINE) || !fs.existsSync(fichier)) return route.fulfill({ status: 404, body: "" });
+    route.fulfill({ body: fs.readFileSync(fichier), contentType: TYPES[path.extname(fichier)] || "application/octet-stream" });
+  });
+  if (docs) await page.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [LS, JSON.stringify(docs)]);
+  await page.goto(ADRESSE);
+  await expect(page.locator("#syncInfo")).toContainText("sur ce téléphone");
+  return erreurs;
+}
+// ce qui est enregistré sur le téléphone
+const stock = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || "{}"), LS);
+// ce qui est écrit sur les feuilles de la semaine (PDF)
+const textesFeuille = page => page.evaluate(() => { const out = []; weekDoc(() => { const d = new window.jspdf.jsPDF({ unit: "mm", format: "a4" }); const t = d.text.bind(d); d.text = (s, ...a) => { out.push(String(s)); return t(s, ...a); }; return d; }); return out; });
+
+async function saisirIntervention(page, { de = "08:00", a = "10:00", ot = "62618", client = "GAEC DU TEST", hs = null } = {}) {
+  await page.click("#addTask");
+  await page.selectOption("#tStart", de);
+  await page.selectOption("#tEnd", a);
+  await page.fill("#tOt", ot);
+  await page.fill("#tClient", client);
+  if (hs) await page.selectOption("#tHs", hs);
+  await page.click("#tSave");
+}
+
+test("1re ouverture : le profil est demandé, puis l'appli s'ouvre sans erreur", async ({ page }) => {
+  const erreurs = await ouvrir(page, null);
+  await expect(page.locator("#vProfil")).toBeVisible();
+  await expect(page.locator("#pRecap")).not.toBeChecked(); // « Récap OT » décoché pour un nouveau profil
+  await page.click("#pSave");
+  await expect(page.locator("#pErr")).toBeVisible(); // nom et prénom obligatoires
+  await page.fill("#pPrenom", "Jean");
+  await page.fill("#pNom", "Dupont");
+  await page.click("#pSave");
+  await expect(page.locator("#vHeures")).toBeVisible();
+  await expect(page.locator("#btnRecap")).toBeHidden();
+  await expect(page.locator("#btnFrais")).toBeHidden();
+  expect(erreurs).toEqual([]);
+});
+
+test("heures : une intervention saisie est enregistrée et retrouvée à la réouverture", async ({ page }) => {
+  await ouvrir(page);
+  await saisirIntervention(page);
+  await expect(page.locator("#tasks")).toContainText("GAEC DU TEST");
+  await expect(page.locator("#dTotal")).toHaveText("2h00");
+  expect((await stock(page))["j_2026-03-10"].tasks[0]).toMatchObject({ start: "08:00", end: "10:00", ot: "62618", client: "GAEC DU TEST" });
+  await page.reload();
+  await expect(page.locator("#tasks")).toContainText("GAEC DU TEST");
+});
+
+test("heures : une intervention qui chevauche une autre est découpée autour d'elle", async ({ page }) => {
+  await ouvrir(page);
+  await saisirIntervention(page, { de: "09:00", a: "10:00", ot: "1" });
+  await saisirIntervention(page, { de: "08:00", a: "11:00", ot: "2" });
+  const t = (await stock(page))["j_2026-03-10"].tasks.filter(x => x.ot === "2").map(x => x.start + "-" + x.end).sort();
+  expect(t).toEqual(["08:00-09:00", "10:00-11:00"]);
+  await expect(page.locator("#dTotal")).toHaveText("3h00");
+});
+
+test("heures : une fin avant le début est refusée", async ({ page }) => {
+  await ouvrir(page);
+  await page.click("#addTask");
+  await page.selectOption("#tStart", "10:00");
+  await page.selectOption("#tEnd", "09:00");
+  await page.click("#tSave");
+  await expect(page.locator("#tErr")).toBeVisible();
+});
+
+test("heures sup : dans l'intervention, imprimées en bas de la feuille, pas recopiées avec la veille", async ({ page }) => {
+  await ouvrir(page);
+  await saisirIntervention(page, { hs: "90" });
+  await expect(page.locator("#tasks")).toContainText("dont 1h30 sup");
+  const textes = await textesFeuille(page);
+  expect(textes).toContain("62618");
+  expect(textes).toContain("1h30");
+  await page.locator("#days .day").nth(2).click(); // mercredi
+  await page.click("#copyPrev");
+  await expect.poll(async () => ((await stock(page))["j_2026-03-11"] || { tasks: [] }).tasks.length).toBe(1);
+  expect((await stock(page))["j_2026-03-11"].tasks[0].hs).toBeUndefined();
+});
+
+test("bug corrigé : les anciennes heures sup du jour s'affichent dès l'ouverture", async ({ page }) => {
+  await ouvrir(page, { profil: PROFIL, "j_2026-03-10": { tasks: [{ id: "a", start: "08:00", end: "10:00", ot: "1" }], hs: [{ ot: "62618", h: "2h" }] } });
+  await page.click("#addAbs");
+  await expect(page.locator("#hsOld")).toBeVisible();
+  await expect(page.locator(".hsOt")).toHaveValue("62618");
+});
+
+test("absence : congé du matin, affiché, et imprimé dans la grille et en bas de la feuille", async ({ page }) => {
+  await ouvrir(page);
+  await page.click("#addAbs");
+  await expect(page.locator("#dLieu")).toHaveCount(0); // plus de case « Lieu du jour »
+  await expect(page.locator("#absDurBox")).toBeHidden();
+  await page.click("#absSug >> text=Congé");
+  await expect(page.locator("#absDur button[data-v=jour]")).toHaveAttribute("aria-pressed", "true");
+  await page.click("#absDur button[data-v=matin]");
+  await page.click("#dSave");
+  expect((await stock(page))["j_2026-03-10"]).toMatchObject({ absence: "Congé", absDuree: "matin" });
+  await expect(page.locator("#addAbs")).toHaveText("Absence : Congé (matin)");
+  await saisirIntervention(page, { de: "13:30", a: "17:15" });
+  await expect(page.locator("#dTotal")).toHaveText("3h45");
+  const textes = await textesFeuille(page);
+  expect(textes).toContain("Congé (matin)");
+  expect(textes).toContain("ABSENCE : CONGÉ");
+  expect(textes).toContain("08h15 - 12h00");
+});
+
+test("absence : récup en heures choisies, non comptées, sans « trou », imprimée", async ({ page }) => {
+  await ouvrir(page);
+  await saisirIntervention(page);
+  await page.click("#addAbs");
+  await page.click("#absSug >> text=Récup");
+  await expect(page.locator("#absDur button[data-v=heures]")).toHaveAttribute("aria-pressed", "true");
+  await page.selectOption("#absDe", "16:00");
+  await page.selectOption("#absA", "14:00");
+  await page.click("#dSave");
+  await expect(page.locator("#aErr")).toBeVisible(); // fin avant le début
+  await page.selectOption("#absDe", "14:00");
+  await page.selectOption("#absA", "16:30");
+  await page.click("#dSave");
+  await expect(page.locator("#addAbs")).toHaveText("Absence : Récup de 14h00 à 16h30 (2h30)");
+  await expect(page.locator("#dTotal")).toHaveText("2h00");
+  await expect(page.locator("#dayTl .tl-blk.abs")).toHaveCount(1);
+  const textes = await textesFeuille(page);
+  expect(textes).toContain("Récup de 14h00 à 16h30 (2h30)");
+  expect(textes).toContain("ABSENCE : RÉCUP");
+  // effacer le motif retire toute l'absence
+  await page.click("#tasks .task.abs");
+  await page.fill("#dAbs", "");
+  await page.click("#dSave");
+  const j = (await stock(page))["j_2026-03-10"];
+  expect(j.absence).toBe("");
+  expect(j.absDuree).toBeUndefined();
+});
+
+test("absence : une récup le vendredi finit à 16h20 par défaut", async ({ page }) => {
+  await ouvrir(page, undefined, { date: "2026-03-13T09:00:00+01:00" });
+  await page.click("#addAbs");
+  await page.click("#absSug >> text=Récup");
+  await expect(page.locator("#absA")).toHaveValue("16:20");
+});
+
+test("semaine : jours vides sans tiret, total affiché une seule fois", async ({ page }) => {
+  await ouvrir(page);
+  await saisirIntervention(page);
+  const v = await page.locator("#days em.hv").allTextContents();
+  expect(v.filter(x => x === "")).toHaveLength(6);
+  await expect(page.locator("#wInfo")).toHaveText("");
+});
+
+test("jours fériés : rien à saisir sauf si « J'ai travaillé ce jour »", async ({ page }) => {
+  await ouvrir(page, undefined, { date: "2026-05-01T09:00:00+02:00" });
+  await expect(page.locator("#dCount")).toHaveText("Férié");
+  await expect(page.locator("#addTask")).toBeHidden();
+  await page.click("#ferWork");
+  await expect(page.locator("#addTask")).toBeVisible();
+});
+
+test("PDF : la semaine est produite, avec le bon numéro de semaine en fin d'année", async ({ page }) => {
+  await ouvrir(page);
+  await saisirIntervention(page);
+  const r = await page.evaluate(() => { const x = weekDoc(); return { nom: x.name, debut: x.doc.output().slice(0, 4) }; });
+  expect(r).toEqual({ nom: "Heures_S11_2026.pdf", debut: "%PDF" });
+  const noms = await page.evaluate(() => {
+    const t = { tasks: [{ id: "a", start: "08:00", end: "09:00" }], hs: [] };
+    docs.set("j_2026-12-29", t); docs.set("j_2027-01-05", t);
+    weekStart = new Date(2026, 11, 28); const a = weekDoc().name;
+    weekStart = new Date(2027, 0, 4); const b = weekDoc().name;
+    return [a, b];
+  });
+  expect(noms).toEqual(["Heures_S53_2026.pdf", "Heures_S1_2027.pdf"]);
+});
+
+test("sécurité : des données piégées s'affichent comme du texte, sans exécuter de code", async ({ page }) => {
+  const piege = '"><img src=x onerror="window.__pirate=1">';
+  const erreurs = await ouvrir(page, { profil: PROFIL, "j_2026-03-10": { tasks: [{ id: "t1" + piege, start: "08:00", end: "10:00", ot: "1" + piege, client: "EARL" + piege }], hs: [], absence: "Congé" + piege } });
+  await expect(page.locator("#tasks")).toContainText("EARL");
+  expect(await page.evaluate(() => window.__pirate)).toBeUndefined();
+  expect(await page.locator("img[src=x]").count()).toBe(0);
+  expect(erreurs).toEqual([]);
+});
+
+test("import : une sauvegarde abîmée ne bloque pas l'appli, le bon est repris", async ({ page }) => {
+  await ouvrir(page);
+  const fichier = test.info().outputPath("sauvegarde.json");
+  fs.writeFileSync(fichier, JSON.stringify({ docs: { "j_2026-03-02": { tasks: "x" }, "j_2026-03-03": { tasks: [{ start: 8 }] }, "f_1": { date: 5 }, "j_2026-03-04": { tasks: [{ id: "z", start: "09:00", end: "10:00", client: "BON" }], hs: [] } } }));
+  await page.click("#btnProfil");
+  await page.setInputFiles("#accImport", fichier);
+  await expect.poll(async () => Object.keys(await stock(page)).filter(k => k.startsWith("j_")).sort()).toEqual(["j_2026-03-04"]);
+  await page.reload();
+  await expect(page.locator("#wTitle")).toContainText("Semaine");
+});
+
+test("options du profil : Récap OT et Note de frais ajoutent leur bouton en haut", async ({ page }) => {
+  await ouvrir(page, { profil: { ...PROFIL, recap: false } }); // profil enregistré avec les deux cases décochées
+  await expect(page.locator("#btnRecap")).toBeHidden();
+  await saisirIntervention(page);
+  await page.click("#btnProfil");
+  await page.check("#pRecap");
+  await page.check("#pFrais");
+  await page.click("#pSave");
+  await expect(page.locator("#btnRecap")).toBeVisible();
+  await expect(page.locator("#btnFrais")).toBeVisible();
+  await page.click("#btnRecap");
+  await expect(page.locator("#rcList")).toContainText("OT 62618");
+  await page.click("#btnFrais");
+  await expect(page.locator("#vFrais")).toBeVisible();
+});
+
+test("profil ancien (sans le réglage Récap OT) : le bouton reste là", async ({ page }) => {
+  await ouvrir(page, { profil: { prenom: "Jean", nom: "Dupont" } });
+  await expect(page.locator("#btnRecap")).toBeVisible();
+});
+
+test("installation : tous les fichiers gardés hors ligne existent, et la page ne contacte que son site", () => {
+  const sw = fs.readFileSync(path.join(RACINE, "sw.js"), "utf8");
+  const liste = JSON.parse(sw.match(/const SHELL = (\[[^\]]*\]);/)[1]);
+  for (const f of liste) expect(fs.existsSync(path.join(RACINE, f === "./" ? "index.html" : f)), f).toBe(true);
+  const page = fs.readFileSync(path.join(RACINE, "index.html"), "utf8");
+  for (const m of page.matchAll(/<script src="([^"]+)"/g)) expect(fs.existsSync(path.join(RACINE, m[1])), m[1]).toBe(true);
+  expect(page).toContain("connect-src 'self'");
+  expect(fs.existsSync(path.join(RACINE, "installer.html"))).toBe(true);
+});

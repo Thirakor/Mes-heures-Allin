@@ -12,4 +12,7 @@ La feuille d'heures, et en option la note de frais (à cocher dans « Mon profil
 Fichiers : `index.html` (l'appli), `installer.html` (fiche d'installation à imprimer, ouverte depuis « Mon profil »), `sw.js` + `manifest.json` + `icons/` (installation, hors ligne), `lib/` (jsPDF 2.5.1 ; Tesseract.js 5.1.1 + langue française pour lire les tickets).
 Le dossier est autonome : il peut être copié tel quel sur un autre hébergement (serveur du groupe, par exemple).
 
+- `tests/` + `.github/workflows/tests.yml` : tests automatiques. À chaque modification envoyée sur GitHub, un robot ouvre l'appli avec de fausses données et vérifie : profil, saisie d'heures, chevauchement, heures sup, absences (congé, récup), jours fériés, PDF, import, sécurité. Coche verte = tout va bien, croix rouge = quelque chose est cassé (détail dans l'onglet « Actions »).
+- `CLAUDE.md` : notes de travail (choix faits, façon de travailler), relues automatiquement par Claude.
+
 En ligne : https://thirakor.github.io/Mes-heures-Allin/
