@@ -357,7 +357,8 @@ header.top{background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(1
 .tl-track{background:var(--fill);border:0;border-radius:12px;height:34px}
 .tl-blk{border-radius:8px;top:4px;bottom:4px;line-height:26px}
 .tasks{gap:8px}
-.task{background:var(--tile);border:0!important;border-radius:16px;padding:12px 14px;grid-template-columns:64px 1fr auto;position:relative;overflow:hidden}
+.task{background:var(--tile);border:0!important;border-radius:16px;padding:12px 14px;position:relative;overflow:hidden}
+#tasks .task{grid-template-columns:64px 1fr auto}
 .task:not(.midi)::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--slate)}
 .task.midi{background:repeating-linear-gradient(135deg,var(--tile) 0 8px,var(--tile-2) 8px 16px)}
 .task .d{color:var(--slate)}
@@ -1463,7 +1464,10 @@ function count(el,from,to,dur=650){if(!el)return;cancelAnimationFrame(el._raf);i
   const step=now=>{const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmtH(from+(to-from)*e);if(p<1)el._raf=requestAnimationFrame(step)};
   el._raf=requestAnimationFrame(step)}
 const replay=(el,cls)=>{if(!el)return;el.classList.remove("sl-l","sl-r","in-l","in-r");void el.offsetWidth;el.classList.add(cls)};
-const fresh=new Map();let lastWeek=null,lastDay=null,prevH=[],prevIds=new Set(),prevWk=0,prevDt=0;
+const fresh=new Map();let saveT=-1e9;
+// seule une intervention qu'on vient d'enregistrer s'allume (pas celles qui arrivent du compte ou de la sauvegarde)
+document.addEventListener("click",e=>{if(e.target.closest("#tSave,#copyPrev"))saveT=performance.now()},true);
+let lastWeek=null,lastDay=null,prevH=[],prevIds=new Set(),prevWk=0,prevDt=0;
 const rw=renderWeek;
 renderWeek=function(...a){const r=rw.apply(this,a);try{post()}catch(e){console.error(e)}return r};
 function post(){
@@ -1482,7 +1486,7 @@ function post(){
   const items=[...document.querySelectorAll("#tasks .task")];
   const now=performance.now();if(dayChanged)fresh.clear();
   items.forEach((b,i)=>{const id=b.dataset.id;if(dayChanged){b.style.animationDelay=(60+i*60)+"ms";b.classList.add("a-in");return}
-    if(!prevIds.has(id)&&!fresh.has(id))fresh.set(id,now);
+    if(!prevIds.has(id)&&!fresh.has(id)&&now-saveT<3000)fresh.set(id,now);
     const t=fresh.get(id);if(t!=null&&now-t<2200){b.classList.add("a-pop");b.style.animationDelay=-(now-t)+"ms"}});
   prevIds=new Set(items.map(b=>b.dataset.id));
   if(dayChanged){document.querySelectorAll("#dayTl .tl-blk").forEach((b,i)=>{b.style.animationDelay=(i*55)+"ms";b.classList.add("a-grow")});
