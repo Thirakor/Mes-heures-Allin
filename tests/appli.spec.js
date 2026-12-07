@@ -243,3 +243,29 @@ test("installation : tous les fichiers gardés hors ligne existent, et la page n
   expect(page).toContain("connect-src 'self'");
   expect(fs.existsSync(path.join(RACINE, "installer.html"))).toBe(true);
 });
+
+// Glisse un doigt sur l'écran (comme un vrai toucher), de (x, y) jusqu'à dy pixels plus bas.
+async function glisser(page, x, y, dy, { pas = 10, attente = 16 } = {}) {
+  const cdp = await page.context().newCDPSession(page);
+  const t = (type, yy) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: yy }] });
+  await t("touchStart", y);
+  for (let i = 1; i <= pas; i++) { await t("touchMove", y + dy * i / pas); await page.waitForTimeout(attente); }
+  await t("touchEnd", y + dy);
+}
+test.describe("formulaire en feuille", () => {
+  test.use({ hasTouch: true });
+  test("on le ferme en le descendant avec le doigt, n'importe où dessus ; un petit mouvement lent ne le ferme pas", async ({ page }) => {
+    const erreurs = await ouvrir(page, undefined);
+    await page.click("#addTask");
+    await expect(page.locator("#taskForm")).toBeVisible();
+    await page.waitForTimeout(500);
+    const box = await page.locator("#tfTitle").boundingBox(); // le doigt sur le titre, pas sur la petite barre grise
+    await glisser(page, box.x + 40, box.y + 5, 30, { pas: 6, attente: 60 });
+    await page.waitForTimeout(400);
+    await expect(page.locator("#taskForm")).toBeVisible();
+    await glisser(page, box.x + 40, box.y + 5, 250);
+    await expect(page.locator("#taskForm")).toBeHidden();
+    await expect(page.locator("#addTask")).toBeVisible();
+    expect(erreurs).toEqual([]);
+  });
+});
