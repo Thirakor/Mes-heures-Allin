@@ -37,7 +37,11 @@ Les deux partagent la même partie « heures » : **une correction faite dans l'
 - Plus de « Lieu du jour » (retiré à la demande) ; le lieu imprimé est celui du profil.
 - Feuille PDF identique à la feuille papier : une case par quart d'heure de 07h15 à 19h45, 16h20 le vendredi.
 - Une intervention qui chevauche une autre est découpée autour d'elle. Jours fériés calculés (non imprimés sauf « J'ai travaillé ce jour »).
-- Design : bloc semaine sombre (total + histogramme des jours), rouge Allin pour les actions (`--action`), Barlow / Barlow Condensed embarquées.
+- Design « clair & aéré » (choisi parmi 3 propositions, déc. 2026) : cartes blanches très arrondies à ombre douce, en-tête et barre du bas en verre dépoli (barre flottante),
+  interventions en petites cartes avec liseré, rouge Allin en dégradé pour les actions (`--action`), Barlow / Barlow Condensed embarquées. Variables `--fill`, `--tile`, `--glass`, `--sh` (clair/sombre).
+- Animations (fin du `<style>` et dernier bloc du `<script>`) : barres de la semaine qui poussent, totaux qui défilent, semaine qui glisse, interventions en cascade,
+  la nouvelle s'allume en rose, glisser du doigt (semaine / jour), formulaires (intervention, pause midi, absence) en feuille qui monte du bas (toucher le fond ou tirer la poignée = Annuler).
+  Tout est coupé si le téléphone demande moins d'animations. Même design reporté dans `Mes-feuilles-Allin`.
 
 ## Tests
 ```
