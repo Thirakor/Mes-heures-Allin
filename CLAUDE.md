@@ -34,6 +34,10 @@ Les deux partagent la même partie « heures » : **une correction faite dans l'
   « Récup » passe directement en Heures. Les heures d'absence ne comptent pas dans le total.
   Sur la feuille : écrite dans la grille (« ABSENCE : CONGÉ », même trait que les interventions) et dans « Absence motif ».
   Horaires utilisés pour dessiner : journée 8h15 → 17h15 (16h20 le vendredi), matin 8h15 → pause midi, après-midi pause midi → fin de journée.
+- **Photo de la fiche OT** (bouton en haut de « Nouvelle intervention ») : lue sur le téléphone avec Tesseract (comme les tickets, pas d'IA, rien n'envoyé),
+  remplit N° OT (« CZ00062965 » → 62965), client (case en haut à droite, repérée à partir du titre « FICHE INTERVENTION » ; « Pour : … » sur les fiches de cession)
+  et matériel (« Tracteur Valtra N141A » : genre + marque + type). Redresse une photo de travers, essaie aussi d'un quart de tour. Pas de fiche OT comme dans Mes feuilles (voulu).
+  Réglé sur 3 vraies photos (non gardées dans le dépôt : noms de clients) ; les tests utilisent une fausse fiche dessinée.
 - Plus de « Lieu du jour » (retiré à la demande) ; le lieu imprimé est celui du profil.
 - Feuille PDF identique à la feuille papier : une case par quart d'heure de 07h15 à 19h45, 16h20 le vendredi.
 - Une intervention qui chevauche une autre est découpée autour d'elle. Jours fériés calculés (non imprimés sauf « J'ai travaillé ce jour »).

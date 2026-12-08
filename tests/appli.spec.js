@@ -269,3 +269,51 @@ test.describe("formulaire en feuille", () => {
     expect(erreurs).toEqual([]);
   });
 });
+
+// ---------- fiche OT photographiée : n° d'OT, client, matériel ----------
+// (fiches inventées : aucun vrai client dans les tests)
+test("fiche OT : le texte lu donne le n° d'OT, le client et le matériel", async ({ page }) => {
+  await ouvrir(page);
+  const r = await page.evaluate(() => {
+    const t1 = parseOT("FICHE INTERVENTION CLIENT N° CZ00061234 |\n| TRACTEUR 4 Roues Motrices 1\n=. FENDT Type : 724 NS : WAB12345 Intervention : Atelier\nType:Répar.Ate");
+    const t2 = parseOT("À FICHE INTERVENTION CESSION N° CZ00060007\nE Parc : 86000001 TRACTEUR 4 Roues Motrices\n2 VALTRA Type : Nt35D NS : YK5N135 Intervention : Atelier");
+    const t3 = parseOT("ENTRETIEN Débroussailleuse\nKUHN Type : PROLONGER GIl NS : KAUA1056");
+    return [t1, t2, t3, parseClient("i0| GAEC DES ESSAIS\n| 1 RUE DU MOULIN\n79000 NIORT"),
+      parseClient("0| AA GARANTIE MATERIEL NEUF\nPour: EARL DU BOCAGE (012345)\nCHEZ MR TEST")];
+  });
+  expect(r[0]).toMatchObject({ ot: "61234", mat: "Tracteur Fendt 724" });
+  expect(r[1]).toMatchObject({ ot: "60007", mat: "Tracteur Valtra N135D" });
+  expect(r[2]).toMatchObject({ mat: "Débroussailleuse Kuhn PROLONGER GII" });
+  expect(r[3]).toBe("GAEC DES ESSAIS");
+  expect(r[4]).toBe("EARL DU BOCAGE");
+});
+
+test("fiche OT : la photo de la fiche remplit l'intervention (lecture sur le téléphone)", async ({ page, browser }) => {
+  test.setTimeout(90000);
+  // une fausse fiche, dessinée comme les vraies, puis « photographiée »
+  const p2 = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
+  await p2.setContent(`<body style="margin:0;background:#f4f1e8;font-family:Arial,sans-serif;color:#111;position:relative;width:1500px;height:1100px">
+    <div style="position:absolute;left:186px;top:40px;font:bold 28px Arial">ALLIN</div>
+    <div style="position:absolute;left:186px;top:80px;font:17px Arial;line-height:22px">SAS au capital de 106 499 euros<br>BP11 - ZA de l'Avenir<br>79160 - COULONGES SUR L'AUTIZE</div>
+    <div style="position:absolute;left:362px;top:222px;font:bold 21px Arial">FICHE INTERVENTION CLIENT &nbsp; N° &nbsp;CZ00061234</div>
+    <div style="position:absolute;left:170px;top:265px;width:615px;height:140px;border:2px solid #111"></div>
+    <div style="position:absolute;left:785px;top:265px;width:585px;height:160px;border:2px solid #111"></div>
+    <div style="position:absolute;left:182px;top:272px;font:bold 17px Arial">N°Client &nbsp; Atelier/V.D. &nbsp; Enregistré le &nbsp; Par &nbsp; Folio</div>
+    <div style="position:absolute;left:182px;top:300px;font:17px Arial">020000 &nbsp; 01 AGRI &nbsp; Lun 02/11/26 11:53 &nbsp; AFBL &nbsp; 1/1</div>
+    <div style="position:absolute;left:182px;top:335px;font:17px Arial">Nature: Payant Garantie Contrat &nbsp; <b>Type:Répar.Ate</b></div>
+    <div style="position:absolute;left:795px;top:275px;font:17px Arial;line-height:22px"><b>GAEC DES ESSAIS</b><br>1 RUE DU MOULIN<br>79000 NIORT<br>&nbsp;06.00.00.00.00</div>
+    <div style="position:absolute;left:172px;top:420px;font:17px Arial;line-height:22px"><b>TRACTEUR 4 Roues Motrices</b><br>FENDT &nbsp;Type : 724 &nbsp;NS : WAB12345</div>
+    <div style="position:absolute;left:795px;top:440px;font:17px Arial">Intervention : Atelier</div>
+    <div style="position:absolute;left:150px;top:600px;width:1260px;height:30px;background:#bbb;font:bold 17px Arial;text-align:center;line-height:30px">Travaux demandés</div>
+    <div style="position:absolute;left:155px;top:640px;font:17px Arial">VOIR FUITE HYDRAULIQUE</div></body>`);
+  const photo = await p2.screenshot({ type: "jpeg", quality: 85 });
+  await p2.close();
+  const erreurs = await ouvrir(page);
+  await page.click("#addTask");
+  await page.setInputFiles("#tScan", { name: "fiche.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.locator("#tOt")).toHaveValue("61234", { timeout: 60000 });
+  await expect(page.locator("#tClient")).toHaveValue("GAEC DES ESSAIS");
+  await expect(page.locator("#tMat")).toHaveValue("Tracteur Fendt 724");
+  await expect(page.locator("#toast")).toContainText("Fiche lue");
+  expect(erreurs).toEqual([]);
+});
