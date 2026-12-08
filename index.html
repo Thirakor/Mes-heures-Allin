@@ -874,11 +874,13 @@ function parseOT(text){const lines=String(text||"").split(/\n/).map(otClean).fil
   return r}
 // texte de la case client (en haut à droite) → nom du client
 function parseClient(text){const L=String(text||"").split(/\n/).map(l=>otClean(l).replace(/^[^\p{L}\d]+|[^\p{L}\d.)]+$/gu,"").trim()).filter(l=>/\p{L}{2,}/u.test(l));
-  const p=L.find(l=>/\bPour\s*:/i.test(l));
-  let c=p?p.replace(/^.*?\bPour\s*:\s*/i,""):L[0]||"";
   // petits restes du cadre avant le nom (« i0 », « 0 ») et code client entre parenthèses
-  c=c.replace(/^(?:\S{1,2}\s+)+(?=\S{3})/,m=>m.trim().split(/\s+/).every(x=>x.length<2||/[\da-z]/.test(x))?"":m).replace(/\(\s*\d+\s*\)/g,"").replace(/\s+\S$/,"").trim();
-  return c}
+  const net=c=>{const w=c.split(/\s+/);while(w.length>1&&(w[0].length<2||w[0].length<3&&/[\da-z]/.test(w[0])))w.shift();return w.join(" ").replace(/\(\s*\d+\s*\)/g,"").replace(/\s+\S$/,"").trim()};
+  const k=L.findIndex(l=>/\bPour\s*:/i.test(l));
+  if(k<0)return net(L[0]||"");
+  // fiche de cession : « AA GARANTIE MATERIEL NEUF » puis « Pour : CUMA … » → les deux, sur deux lignes
+  const pour=net(L[k].replace(/^.*?\bPour\s*:\s*/i,"")),tete=k>0?net(L[0]):"";
+  return [tete,pour].filter(Boolean).join("\n")}
 async function otRead(blob,onProgress){
   const bmp=await createImageBitmap(blob);
   // photo prise de côté : on essaie aussi en la tournant d'un quart de tour

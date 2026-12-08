@@ -285,7 +285,7 @@ test("fiche OT : le texte lu donne le n° d'OT, le client et le matériel", asyn
   expect(r[1]).toMatchObject({ ot: "60007", mat: "Tracteur Valtra N135D" });
   expect(r[2]).toMatchObject({ mat: "Débroussailleuse Kuhn PROLONGER GII" });
   expect(r[3]).toBe("GAEC DES ESSAIS");
-  expect(r[4]).toBe("EARL DU BOCAGE");
+  expect(r[4]).toBe("AA GARANTIE MATERIEL NEUF\nEARL DU BOCAGE"); // fiche de cession : les deux, sur deux lignes
 });
 
 test("fiche OT : la photo de la fiche remplit l'intervention (lecture sur le téléphone)", async ({ page, browser }) => {
