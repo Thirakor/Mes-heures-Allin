@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=944" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/kit/kit.css" />
+    <script src="assets/kit/icons.js"></script>
+    <script src="assets/kit/motion.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 944px; overflow: hidden; background: var(--k-ground-1); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; }
+      /* Camera: the only element that scales; the whole set lives inside it */
+      #cam { position: absolute; inset: 0; transform-origin: 540px 472px; }
+      /* Window: large, bleeds off the right and bottom edges */
+      .k-win { left: 90px; top: 120px; width: 1050px; height: 900px; }
+      .head { position: absolute; left: 50px; top: 88px; display: flex; align-items: baseline; gap: 22px; }
+      /* Rows: amounts are the story (44 px); client names are texture, real short text in muted ink */
+      .row { position: absolute; left: 50px; width: 740px; height: 104px; display: flex; align-items: center; gap: 24px; padding: 0 30px 0 24px; }
+      .row .k-tile { --t: 60px; }
+      .row .who { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+      .row .who span { font-size: 30px; font-weight: 600; letter-spacing: -.01em; }
+      .row .who small { font-size: 24px; color: var(--k-faint); }
+      .row b { font-size: 44px; font-weight: 700; letter-spacing: -.02em; }
+      .row .k-pill { width: 112px; text-align: center; }
+      #pay { position: absolute; left: 50px; top: 520px; width: 340px; height: 100px; overflow: hidden; padding: 0; }
+      #pay span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px; }
+      #pay-fill { position: absolute; inset: 0; background: var(--k-ok); }
+      #pay-ok { opacity: 0; }
+      #inv-pill { position: relative; }
+      #paid-txt { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; }
+      #notif { left: 540px; top: 760px; opacity: 0; } /* 24 px clear of the button (framing.mjs) */
+    </style>
+  </head>
+  <body>
+    <!-- LEN: data-duration below and the LEN constant in the script must match. -->
+    <div id="root" class="k-stage g-indigo" data-composition-id="main" data-start="0" data-duration="5" data-fps="60" data-width="1080" data-height="944">
+      <div id="cam" data-motion-blur="off">
+        <div class="k-win">
+          <div class="k-bar"><i></i><i></i><i></i><em>invoices.atelier.app</em></div>
+          <div class="head"><span class="k-h">Invoices</span><span class="k-label">November</span></div>
+          <div class="row k-card" style="top:146px"><span class="k-tile t-sky" data-icon="box"></span>
+            <div class="who"><span>Studio Nord</span><small>Invoice 201</small></div>
+            <b class="k-num">€380</b><span class="k-pill p-ok">Paid</span></div>
+          <div class="row k-card" id="inv" style="top:270px"><span class="k-tile t-orange" data-icon="receipt"></span>
+            <div class="who"><span>Atelier Morel</span><small>Invoice 204</small></div>
+            <b class="k-num">€1,240</b><span class="k-pill p-wait" id="inv-pill" data-layout-allow-overlap><span id="due">Due</span><span id="paid-txt">Paid</span></span></div>
+          <div class="row k-card" style="top:394px"><span class="k-tile t-pink" data-icon="tag"></span>
+            <div class="who"><span>Maison Lune</span><small>Invoice 205</small></div>
+            <b class="k-num">€95</b><span class="k-pill p-ok">Paid</span></div>
+          <div id="pay" class="k-btn" data-layout-allow-overlap><div id="pay-fill"></div><span id="pay-label">Pay €1,240</span><span id="pay-ok"><svg class="k-ico" data-icon-line="check"></svg>Paid</span></div>
+        </div>
+        <svg class="k-cursor" id="cursor" viewBox="0 0 24 24"><path d="M4.5 3.2 19 11.6l-6.3 1.6-3.4 5.8z" /></svg>
+        <div class="k-ring" id="ring"></div>
+      </div>
+      <div class="k-notif" id="notif"><span class="k-tile t-green" data-icon="check"></span>
+        <div><b>Payment received</b><small>€1,240 · Atelier Morel</small></div></div>
+    </div>
+    <script>
+      // Timing is written for a 5 s story. To make the card longer or shorter, change LEN
+      // (and data-duration on #root): the whole story stretches, the beats keep their ratios.
+      const BASE = 5, LEN = 5;
+
+      // Camera framing. #cam fills the frame with transform-origin at its centre (CX, CY).
+      // aim(): put set point (fx, fy) at screen point (sx, sy) at scale s.
+      // toScreen(): where a set point lands under a camera state (to place things outside the camera).
+      const W = 1080, H = 944, CX = W / 2, CY = H / 2;
+      const aim = (fx, fy, s, sx = CX, sy = CY) => ({ scale: s, x: sx - CX - s * (fx - CX), y: sy - CY - s * (fy - CY) });
+      const toScreen = ([fx, fy], c) => [CX + c.x + c.scale * (fx - CX), CY + c.y + c.scale * (fy - CY)];
+      // Set coordinates (window at left 90, top 120): invoice row, pay button, cursor start off-frame.
+      const ROW = [640, 442], PAY = [360, 690], START = [1160, 780];
+      const OPEN = aim(560, 430, 1.12);
+
+      // Icons from the kit, filled before the timeline is built.
+      document.querySelectorAll("[data-icon]").forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+      document.querySelectorAll("[data-icon-line]").forEach((el) => (el.outerHTML = icon(el.dataset.iconLine).replace("<svg", '<svg class="k-ico"')));
+
+      // Initial states live outside the timeline (gsap.set), so seeking to 0 is clean.
+      gsap.set("#pay", { opacity: 0, y: 10 });
+      gsap.set("#pay-fill", { opacity: 0 });
+      gsap.set("#inv-pill", { opacity: 0.45 }); // status is context until the row is opened: it lights up on the click
+      gsap.set("#cursor", { x: START[0], y: START[1] });
+
+      const tl = gsap.timeline();
+      const click = (t, x, y, target, to) => {
+        tl.to("#cursor", { scale: 0.86, duration: 0.07, ease: "power2.out", yoyo: true, repeat: 1, transformOrigin: "0 0" }, t);
+        tl.fromTo("#ring", { x, y, scale: 0.3, opacity: 1 }, { scale: 1.5, opacity: 0, duration: 0.35, ease: "power2.out", immediateRender: false }, t);
+        tl.to(target, { scale: 0.96, duration: 0.08, ease: "power2.out", yoyo: true, repeat: 1 }, t);
+        if (to) tl.to(target, { ...to, duration: 0.15 }, t + 0.04);
+        kCue(tl, "click", t); // sound mark: scripts/sound.mjs writes the audio from these
+      };
+      // Cursor moves in arcs: x and y on different eases.
+      const move = (t, [x, y], d) => {
+        tl.to("#cursor", { x, duration: d, ease: "power2.inOut" }, t);
+        tl.to("#cursor", { y, duration: d, ease: "power3.out" }, t);
+      };
+
+      // Camera: one tween, chained keyframes. No segment is static.
+      tl.fromTo("#cam", OPEN, { keyframes: [
+        { ...aim(560, 440, 1.16), duration: 0.75, ease: "sine.inOut" },             // drift toward the row
+        { ...aim(500, 560, 1.24, 540, 620), duration: 0.45, ease: "power2.inOut" }, // push: the row's payoff and the button, window top kept below the frame top
+        { ...aim(488, 566, 1.25, 540, 620), duration: 0.9, ease: "sine.inOut" },    // held, still drifting, through the pay click
+        { ...aim(520, 480, 1.1), duration: 0.5, ease: "power2.inOut" },             // pull back for the notification
+        { ...aim(530, 490, 1.08), duration: 1.55, ease: "sine.inOut" },             // payoff hold, drifting
+        { ...OPEN, duration: 0.85, ease: "sine.inOut" },                            // back to the opening frame: loop
+      ] }, 0);
+
+      // Beat 1: open the invoice. Payoff: the pay button rises.
+      move(0.05, ROW, 0.6);
+      click(0.68, ROW[0], ROW[1], "#inv", { borderColor: kColor("accent") });
+      tl.to("#inv-pill", { opacity: 1, duration: 0.15 }, 0.68);
+      tl.to("#pay", { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.71);
+      // Beat 2: pay. Payoff: green cross-fade, label swap, row status turns green, notification.
+      move(1.15, PAY, 0.5);
+      click(1.7, PAY[0], PAY[1], "#pay");
+      tl.to("#pay-fill", { opacity: 1, duration: 0.18, ease: "power2.out" }, 1.74); // cross-fade: never caught half-filled
+      tl.to("#pay-label", { opacity: 0, duration: 0.1 }, 1.82);
+      tl.to("#pay-ok", { opacity: 1, duration: 0.15 }, 1.84);
+      tl.to("#inv-pill", { backgroundColor: kColor("ok-bg"), color: kColor("ok-ink"), duration: 0.2 }, 2.0);
+      tl.to("#due", { opacity: 0, duration: 0.1 }, 2.0);
+      tl.to("#paid-txt", { opacity: 1, duration: 0.15 }, 2.05);
+      tl.fromTo("#notif", { opacity: 0, y: 10, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "power3.out" }, 2.1);
+      kCue(tl, "notify", 2.14); // the card is readable from here
+      tl.to("#notif", { y: -4, duration: 0.8, ease: "sine.inOut", yoyo: true, repeat: 1 }, 2.55);
+      move(2.2, [880, 600], 0.9); // the cursor rests clear of the notification
+
+      // Reset inside the camera's return: changed parts fade back, cursor leaves, notification exits.
+      tl.to("#notif", { opacity: 0, y: 6, duration: 0.25, ease: "power2.in" }, 4.18);
+      tl.to("#cursor", { x: START[0], y: START[1], duration: 0.6, ease: "power2.in" }, 4.1);
+      tl.to("#pay", { opacity: 0, y: 10, duration: 0.3, ease: "power2.in" }, 4.3);
+      tl.set("#pay-fill", { opacity: 0 }, 4.62);
+      tl.set("#pay-label", { opacity: 1 }, 4.62);
+      tl.set("#pay-ok", { opacity: 0 }, 4.62);
+      tl.to("#inv", { borderColor: kColor("line"), duration: 0.35 }, 4.3);
+      tl.to("#inv-pill", { backgroundColor: kColor("wait-bg"), color: kColor("wait-ink"), duration: 0.35 }, 4.3);
+      tl.to("#paid-txt", { opacity: 0, duration: 0.2 }, 4.3);
+      tl.to("#due", { opacity: 1, duration: 0.2 }, 4.3);
+      tl.to("#inv-pill", { opacity: 0.45, duration: 0.35 }, 4.3); // back to context for the loop seam: no closing line to hold
+
+      // Stretch the 5 s story to LEN seconds and register one paused timeline.
+      const main = gsap.timeline({ paused: true }).add(tl.timeScale(BASE / LEN), 0);
+      window.__timelines["main"] = main;
+    </script>
+  </body>
+</html>

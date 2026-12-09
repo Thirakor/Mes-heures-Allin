@@ -1,0 +1,135 @@
+/* Look "swiss": Swiss / brutalist poster. Link it AFTER kit.css and BEFORE brand.css (assets/kit/looks/swiss.css).
+   Pure white and pure black, one signal colour (the accent, red by default), a visible 180 px grid, radius 0, no shadow,
+   no glow, no gradient, no glass: flat fills and 6 px rules. Titles and big figures in Anton, capitals, huge; body in
+   Archivo (variable width and weight, set condensed for labels). Motion that goes with it: sec cuts on the beat, words
+   that slam or slide in blocks, masks by bands, `power4` or `steps()` curves, no bounce, no motion blur, a camera that
+   jumps from grid cell to grid cell. For culture, festivals, events, agencies, fashion, studios, any account whose
+   art direction is a poster rather than a SaaS card.
+   Everything goes through var(--k-…): brand.py still recolours (accent, ink, surface). Fonts: Anton and Archivo, SIL OFL,
+   files and licences in ../fonts. */
+
+@font-face { font-family: "Anton"; src: url("../fonts/anton-latin.woff2") format("woff2"); font-weight: 400; ascent-override: 86%; descent-override: 0%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Anton"; src: url("../fonts/anton-latin-ext.woff2") format("woff2"); font-weight: 400; ascent-override: 86%; descent-override: 0%; line-gap-override: 0%; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Archivo"; src: url("../fonts/archivo-latin.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Archivo"; src: url("../fonts/archivo-latin-ext.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF; }
+
+:root {
+  /* Colour: black, white, one signal. White on this red is 4.6:1, black on it 4.6:1 too: text on accent stays big or bold. */
+  --k-ink: #000; --k-ink-2: #000; --k-muted: #3a3a3a; --k-faint: #3a3a3a;   /* muted = 11:1 on white: a label never goes light grey */
+  --k-line: #000; --k-ghost: #e6e6e6; --k-soft: #f2f2f2;
+  --k-accent: #e5200d; --k-accent-soft: rgba(229, 32, 13, .1); --k-accent-2: #e5200d;
+  --k-surface: #fff; --k-bar-1: #000; --k-bar-2: #000; --k-hair: #000; --k-url: #fff;
+  --k-ctl-line: #000; --k-off: #595959; --k-col-head: #000; --k-ink-line: #000;
+  --k-on-accent: #fff; --k-btn-bg: var(--k-accent); --k-on-btn: #fff; --k-tip-bg: var(--k-ink); --k-on-tip: #fff;
+  --k-disabled-bg: #d4d4d4; --k-disabled-ink: #3a3a3a; --k-tag-bg: var(--k-surface); --k-tag-ink: var(--k-ink);
+  --k-ok: var(--k-ink); --k-ok-bg: var(--k-ink); --k-ok-ink: #fff; --k-ok-line: var(--k-ink);   /* "done" is black, never green */
+  --k-wait-bg: var(--k-surface); --k-wait-ink: var(--k-ink);
+  --k-cream: #fff; --k-night: #000; --k-night-em: var(--k-accent);
+  --k-glow: transparent; --k-edge: #000; --k-on-tile: #fff;
+  /* Fonts and the title */
+  --k-display: "Anton", "Archivo", sans-serif;
+  --k-font: "Archivo", system-ui, sans-serif; --k-serif: var(--k-display);
+  --k-em-font: var(--k-display); --k-em-style: normal; --k-em-weight: 400; --k-em-color: var(--k-accent); --k-em-track: 0;
+  --k-title-weight: 400; --k-title-track: -.005em;
+  /* Shapes: radius 0 everywhere; the pill and the tag too. One rule width (a poster's thick filet). */
+  --k-r-win: 0px; --k-r-card: 0px; --k-r-ctl: 0px; --k-r-sm: 0px; --k-r-btn: 0px; --k-r-tag: 0px;
+  --k-rule: 6px; --k-cell: 180px;
+  /* Depth: none. Same names as the kit so every part that reads them goes flat. */
+  --k-sh-rest: none; --k-sh-raise: none; --k-sh-float: none;
+  --k-ease: steps(4);
+}
+
+/* Ground: flat white. The 180 px grid is drawn with hard stops (lines, not a gradient) and sits under everything. */
+.k-stage, .k-stage[class*="g-"] { font-family: var(--k-font); color: var(--k-ink); background: var(--k-surface); }
+.k-grid { position: absolute; inset: calc(var(--k-cell) * -3); pointer-events: none; z-index: 0;
+  background-image: linear-gradient(to bottom, color-mix(in srgb, var(--k-ink) 22%, transparent) 0 2px, transparent 2px),
+                    linear-gradient(to right, color-mix(in srgb, var(--k-ink) 22%, transparent) 0 2px, transparent 2px);
+  background-size: var(--k-cell) var(--k-cell); }
+.k-cream, .k-night { font-family: var(--k-font); }
+.k-cream { background: var(--k-surface); color: var(--k-ink); }
+.k-night { background: var(--k-ink); color: var(--k-surface); }
+
+/* Window: a flat sheet in a thick black frame; the bar is a black strip, its three dots are squares. */
+.k-win { background: var(--k-surface); border: var(--k-rule) solid var(--k-ink); border-radius: 0; box-shadow: none; }
+.k-bar { height: 72px; padding: 0 24px; gap: 12px; background: var(--k-ink); border-bottom: 0; color: var(--k-surface); }
+.k-bar i { width: 18px; height: 18px; border-radius: 0; box-shadow: none; background: var(--k-surface) !important; }
+.k-bar i:nth-child(1) { background: var(--k-accent) !important; }
+.k-bar em { left: 132px; transform: translateY(-50%); font-family: var(--k-font); font-stretch: 80%; font-size: 30px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--k-url); background: transparent; border: 0; border-radius: 0; padding: 0; }
+
+/* Icon tile: a flat square in the accent with a line icon. No gloss, no gradient, no rim. */
+.k-tile { border-radius: 0; background: var(--k-accent); box-shadow: none; }
+.k-tile::before { display: none; }
+.k-tile svg { stroke-width: 2.5; stroke-linecap: square; stroke-linejoin: miter; }
+.k-ico { stroke-linecap: square; stroke-linejoin: miter; }
+.k-tile.t-ink { background: var(--k-ink); }
+
+/* Notification (the payoff): an opaque flat card in the same frame as the window, no glass, no blur, no shadow. */
+.k-notif { border-radius: 0; background: var(--k-surface); border: var(--k-rule) solid var(--k-ink); box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; padding: 20px 32px 20px 20px; gap: 24px; }
+.k-notif b { font-family: var(--k-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0; line-height: 1; font-size: 52px; }
+.k-notif small { font-family: var(--k-font); font-stretch: 85%; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--k-ink); font-size: 32px; }
+.k-square .k-notif b { font-size: 56px; } .k-square .k-notif small { font-size: 34px; }
+
+/* Parts */
+.k-ln { border-radius: 0; height: 12px; background: var(--k-ghost); } .k-ln.ink { background: var(--k-ink); }
+.k-btn { height: 96px; padding: 0 48px; border-radius: 0; background: var(--k-btn-bg); color: var(--k-on-btn); box-shadow: none;
+  font-family: var(--k-display); font-weight: 400; font-size: 52px; letter-spacing: .02em; text-transform: uppercase; font-synthesis: none; }
+.k-square .k-btn { font-size: 56px; }
+.k-btn.off { background: var(--k-disabled-bg); color: var(--k-disabled-ink); }
+.k-card { background: var(--k-surface); border: var(--k-rule) solid var(--k-ink); border-radius: 0; }
+.k-pill, .k-tag { border-radius: 0; font-family: var(--k-font); font-stretch: 80%; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.k-pill { padding: 4px 14px; font-size: 28px; border: 3px solid var(--k-ink); }
+.k-tag { padding: 4px 12px; border: 3px solid var(--k-ink); background: var(--k-tag-bg); color: var(--k-tag-ink); }
+.p-ok, .k-tag.ok { background: var(--k-ink); color: var(--k-surface); }
+.p-wait, .k-tag.wait { background: var(--k-surface); color: var(--k-ink); }
+.p-new { background: var(--k-accent); color: var(--k-on-accent); border-color: var(--k-accent); }
+.k-h { font-family: var(--k-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0; line-height: 1; font-size: 56px; font-synthesis: none; }
+.k-label { font-stretch: 80%; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--k-ink); }
+.k-num { font-variant-numeric: tabular-nums; }
+
+/* Title: Anton, capitals, tight, huge. The accent word is the same face in the signal colour. */
+.k-title { font-family: var(--k-display); font-weight: 400; letter-spacing: var(--k-title-track); line-height: .88; text-transform: uppercase; text-wrap: balance; font-synthesis: none; color: var(--k-ink); }
+.k-title em { font-family: var(--k-em-font); font-style: normal; font-weight: 400; letter-spacing: 0; color: var(--k-em-color); }
+.k-night .k-title { color: var(--k-surface); }
+
+/* Cursor: black arrow, white outline, no shadow. The click ring is a square. */
+.k-cursor { filter: none; }
+.k-ring { border-radius: 0; border-width: 6px; }
+
+/* Calendar, slots, board */
+.k-days i { border-radius: 0; font-family: var(--k-display); font-weight: 400; font-size: 34px; }
+.k-days i.dot::after { border-radius: 0; background: var(--k-accent); }
+.k-days i.hover { box-shadow: none; outline: 5px solid var(--k-ink); outline-offset: -5px; }
+.k-days i.sel { background: var(--k-accent); color: var(--k-on-accent); } .k-days i.sel::after { background: var(--k-on-accent); }
+.k-slot { border-radius: 0; border: 4px solid var(--k-ink); font-family: var(--k-display); font-weight: 400; font-size: 40px; letter-spacing: .02em; }
+.k-slot.full { background: var(--k-surface); color: var(--k-off); }
+.k-slot.sel { background: var(--k-accent); border-color: var(--k-accent); color: var(--k-on-accent); }
+.k-slot.ok { background: var(--k-ink); border-color: var(--k-ink); color: var(--k-surface); }
+.k-col { border-radius: 0; background: var(--k-surface); border: var(--k-rule) solid var(--k-ink); }
+.k-col h5 { font-family: var(--k-display); font-weight: 400; text-transform: uppercase; letter-spacing: .02em; font-size: 34px; color: var(--k-ink); }
+.k-col h5 em { color: var(--k-ink); }
+.k-ev { border-radius: 0; box-shadow: none; border: 4px solid var(--k-ink); font-weight: 800; text-transform: uppercase; font-stretch: 85%; letter-spacing: .02em; }
+.k-ev.new { background: var(--k-accent); border-color: var(--k-accent); color: var(--k-on-accent); box-shadow: none; }
+.k-ev.lift { box-shadow: none; }
+
+/* Form */
+.k-field > span { font-stretch: 80%; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--k-ink); }
+.k-field > div { border: 4px solid var(--k-ink); border-radius: 0; }
+.k-field.focus > div { border-color: var(--k-accent); box-shadow: none; outline: 4px solid var(--k-accent); outline-offset: 0; }
+.k-caret { border-radius: 0; width: 6px; }
+
+/* Data */
+.k-kpi { font-family: var(--k-display); font-weight: 400; font-size: 200px; letter-spacing: -.01em; line-height: .9; }
+.k-delta { border-radius: 0; font-family: var(--k-display); font-weight: 400; font-size: 40px; letter-spacing: .02em; background: var(--k-ink); color: var(--k-surface); }
+.k-chart .grid { stroke: var(--k-ink); stroke-width: 2; }
+.k-chart .area { fill: var(--k-accent-soft); }
+.k-chart .line { stroke-width: 8; stroke-linecap: butt; stroke-linejoin: miter; }
+.k-chart .pt { stroke-width: 6; }
+.k-tip { border-radius: 0; box-shadow: none; font-family: var(--k-display); font-weight: 400; font-size: 40px; letter-spacing: .02em; text-transform: uppercase; }
+.k-tip small { font-family: var(--k-font); font-stretch: 85%; font-weight: 700; font-size: 28px; }
+.k-square .k-tip { font-size: 44px; } .k-square .k-tip small { font-size: 30px; }
+.k-square .k-pill, .k-square .k-tag { font-size: 30px; }
+.k-square .k-label, .k-square .k-field > span, .k-square .k-col h5 { font-size: 32px; }
+.k-square .k-bar em { font-size: 30px; }
+.k-square .k-ev { font-size: 32px; }

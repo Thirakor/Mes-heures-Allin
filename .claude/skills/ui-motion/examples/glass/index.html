@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/kit/kit.css" />
+    <link rel="stylesheet" href="assets/kit/looks/glass.css" />
+    <script src="assets/kit/icons.js"></script>
+    <script src="assets/kit/motion.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--k-ground-2); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+      /* Depth, back to front: aurora (far, parallax) / grain / the UI on the camera / notification / end card */
+      #aur { transform-origin: 540px 960px; }
+
+      /* Hook */
+      #hook { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; transform-origin: 540px 1000px; }
+      #hook .k-title { font-size: 168px; text-align: center; line-height: .98; }
+      #hook .k-title .w, #hook .k-title em { display: inline-block; }
+
+      /* Camera: the only layer that scales. A column x 130..950 (820 wide); every panel stays whole in its shot. */
+      #cam { position: absolute; inset: 0; transform-origin: 540px 960px; opacity: 0; z-index: 4; }
+      #cam > .k-card { position: absolute; left: 130px; width: 820px; }
+
+      #head { position: absolute; left: 130px; top: 215px; width: 820px; height: 80px; display: flex; align-items: center; justify-content: space-between; }
+      #head .name { display: flex; align-items: center; gap: 20px; font-size: 50px; font-weight: 600; letter-spacing: -.03em; }
+      #head .k-tile { --t: 76px; }
+      #head .k-pill { font-size: 38px; padding: 6px 24px; }
+
+      #cam > #q { left: 210px; width: 740px; top: 345px; padding: 28px 38px; border-radius: 40px 40px 14px 40px; }
+      #q span { font-size: 58px; font-weight: 500; letter-spacing: -.025em; line-height: 1.28; display: block; }
+      #ans { top: 603px; padding: 34px 48px; border-radius: 40px 40px 40px 14px; }
+      #ans p { font-size: 60px; font-weight: 500; letter-spacing: -.03em; line-height: 1.3; }
+      #ans b { font-weight: 600; color: var(--k-accent-2); }
+
+      /* The one number */
+      #cht { top: 953px; padding: 30px 48px 26px; text-align: center; }
+      #cht .k-label { font-size: 40px; }
+      #kpi { font-size: 180px; line-height: 1; margin-top: 4px; }
+      #delta { margin-top: 10px; font-size: 38px; padding: 6px 24px; }
+      #chwrap { position: relative; width: 724px; height: 190px; margin: 16px auto 0; clip-path: inset(-30px 724px -30px -30px); }
+      #chwrap svg { position: absolute; left: 0; top: 0; }
+
+      #goal { top: 1558px; padding: 36px 48px; }
+      #goal .row { display: flex; align-items: center; gap: 28px; }
+      #goal .k-tile { --t: 100px; }
+      #goal b { display: block; font-size: 60px; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; }
+      #goal small { display: block; margin-top: 6px; font-size: 38px; font-weight: 400; color: var(--k-muted); letter-spacing: -.01em; }
+      #pay { position: relative; margin-top: 28px; width: 100%; height: 100px; font-size: 42px; overflow: hidden; }
+      #pay > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px; z-index: 1; }
+      #pfill { position: absolute; inset: 0; z-index: 0; background: linear-gradient(135deg, var(--k-ok), color-mix(in srgb, var(--k-ok) 60%, var(--k-accent-2))); opacity: 0; }
+      #pok { opacity: 0; color: #03281b; font-weight: 600; }
+
+      /* Composer: a whole field (760 wide) that the camera frames inside the 43 px margin */
+      #cam > #comp { left: 160px; width: 760px; top: 1400px; height: 331px; padding: 40px 40px 36px 44px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; }
+      #comp #cq { align-self: stretch; white-space: pre; display: block; font-size: 56px; font-weight: 500; letter-spacing: -.025em; line-height: 1.28; }
+      #cq .ph { color: var(--k-off); }
+      #send { --t: 96px; }
+      #send svg { fill: none; }
+
+      #touch { position: absolute; left: -48px; top: -48px; width: 96px; height: 96px; border-radius: 50%; opacity: 0; z-index: 5;
+        background: radial-gradient(circle, rgba(255, 255, 255, .5), rgba(255, 255, 255, .2) 60%, rgba(255, 255, 255, .06)); border: 2px solid rgba(255, 255, 255, .6); box-shadow: 0 10px 30px rgba(0, 0, 8, .5); }
+      .k-ring { z-index: 5; }
+
+      /* Payoff: the notification, outside the camera, on its own plane; it grows at the centre */
+      #notif { left: 185px; top: 830px; width: 710px; opacity: 0; z-index: 6; padding: 28px 36px 28px 28px; gap: 28px; }
+      #notif .k-tile { --t: 104px; }
+      #notif b { font-size: 72px; font-weight: 600; letter-spacing: -.035em; line-height: 1.08; white-space: normal; }
+      #notif small { font-size: 38px; margin-top: 8px; }
+
+      /* End card */
+      #end { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+      #endin { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; }
+      #endcol { display: flex; flex-direction: column; align-items: center; gap: 52px; margin-top: -30px; }
+      #lock { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+      #mark { --t: 200px; }
+      #word { font-size: 280px; font-weight: 500; letter-spacing: -.055em; line-height: 1; display: inline-block; }
+      #tag { font-size: 68px; font-weight: 400; letter-spacing: -.035em; }
+      #tag em { font-weight: 500; }
+      #cta .k-btn { font-size: 52px; height: 128px; padding: 0 84px; }
+    </style>
+  </head>
+  <body>
+    <!-- LEN: data-duration below and the LEN constant in the script must match. -->
+    <div id="root" class="k-stage k-glass" data-composition-id="main" data-start="0" data-duration="13.82" data-fps="60" data-width="1080" data-height="1920">
+      <!-- ui-motion:sound (written by scripts/sound.mjs from the kCue marks: change the cues, then run it again) -->
+
+      <!-- /ui-motion:sound -->
+      <div class="k-far" id="far"><div class="k-aurora" id="aur"><i></i><i></i><i></i></div></div>
+      <div class="k-grain"></div>
+      
+      <div id="hook"><h1 class="k-title"><span class="w" id="h1">Votre</span><br /><span class="w" id="h2">argent,</span><br /><em id="h3">éclairci.</em></h1></div>
+
+      <div id="cam" data-motion-blur="off">
+        <div id="head"><div class="name"><span class="k-tile t-brand" data-icon="sparkle"></span><span>Lumen</span></div><span class="k-pill p-new">Décembre</span></div>
+        <div class="k-card me" id="q"><span id="qt">Combien puis-je<br />épargner ce mois-ci ?</span></div>
+        <div class="k-card" id="ans"><p id="anst">Ce mois-ci,<br />mettez de côté<br /><b data-eur="goal">320 €</b>.</p></div>
+        <div class="k-card" id="cht">
+          <div class="k-label">Épargne du mois</div>
+          <div class="k-kpi k-num" id="kpi" data-eur="goal">320 €</div>
+          <span class="k-delta" id="delta" data-layout-allow-overlap></span>
+          <div id="chwrap"><svg id="chart" class="k-chart" width="724" height="190" viewBox="0 0 724 190">
+            <defs><linearGradient id="k-area" x2="0" y2="1"><stop offset="0" stop-opacity=".28" /><stop offset="1" stop-opacity="0" /></linearGradient>
+              <linearGradient id="k-fade" x1="0" x2="1"><stop offset=".78" stop-color="#fff" /><stop offset="1" stop-color="#000" /></linearGradient>
+              <mask id="k-fm" maskUnits="userSpaceOnUse" x="0" y="0" width="724" height="190"><rect width="724" height="190" fill="url(#k-fade)" /></mask></defs>
+            <line class="grid" x1="0" x2="724" y1="36" y2="36" /><line class="grid" x1="0" x2="724" y1="112" y2="112" /><line class="grid" x1="0" x2="724" y1="186" y2="186" />
+            <path class="area" id="area" d="" mask="url(#k-fm)" /><path class="line" id="line" d="" />
+            <circle id="halo" cx="0" cy="0" r="0" fill="var(--k-accent-2)" fill-opacity=".22" /><circle class="pt" id="pt" cx="0" cy="0" r="0" />
+          </svg></div>
+        </div>
+        <div class="k-card" id="goal">
+          <div class="row"><span class="k-tile t-indigo" data-icon="star"></span>
+            <div><b id="gt">Objectif : <span data-eur="goal">320 €</span></b><small>Livret A · virement le 28 déc.</small></div></div>
+          <div class="k-btn" id="pay" data-layout-allow-overlap><div id="pfill"></div><span id="plab">Programmer le virement</span><span id="pok"><svg class="k-ico" data-icon-line="check"></svg>Programmé</span></div>
+        </div>
+        <div class="k-card" id="comp" data-layout-allow-overlap>
+          <div id="cq" data-ph="Demandez à Lumen…">Combien puis-je
+épargner ce mois-ci ?</div>
+          <span class="k-tile t-brand" id="send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" /></svg></span>
+        </div>
+        <div id="touch"></div>
+        <div class="k-ring" id="ring"></div>
+      </div>
+
+      <div class="k-notif" id="notif" data-layout-allow-overlap data-layout-allow-occlusion><span class="k-tile t-green" data-icon="check"></span>
+        <div><b>Virement<br />programmé</b><small id="nsub">320 € vers Livret A</small></div></div>
+
+      <div id="end"><div id="endin"><div id="endcol">
+        <div id="lock"><span class="k-tile t-brand" id="mark" data-icon="sparkle"></span><span id="word" class="k-gt">Lumen</span></div>
+        <div id="tag" class="k-gt">Votre argent, <em>éclairci.</em></div>
+        <div id="cta"><span class="k-btn">Essayer Lumen</span></div>
+      </div></div></div>
+    </div>
+    <script>
+      const BASE = 13.82, LEN = 13.82;
+      const W = 1080, H = 1920, CX = W / 2, CY = H / 2;
+      const aim = (fx, fy, s, sx = CX, sy = CY) => ({ scale: s, x: sx - CX - s * (fx - CX), y: sy - CY - s * (fy - CY) });
+
+      // One data set, every figure derived from it
+      const SAV = [0, 40, 120, 210, 320], NOV = 240, GOAL = SAV[SAV.length - 1];
+      const eur = (v) => v.toLocaleString("fr-FR") + " €";
+      document.querySelectorAll("[data-eur]").forEach((el) => (el.textContent = eur(GOAL)));
+      document.getElementById("delta").textContent = "+" + eur(GOAL - NOV) + " vs novembre";
+      document.getElementById("nsub").textContent = eur(GOAL) + " vers Livret A";
+
+      document.querySelectorAll("[data-icon]").forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+      document.querySelectorAll("[data-icon-line]").forEach((el) => (el.outerHTML = icon(el.dataset.iconLine).replace("<svg", '<svg class="k-ico"')));
+
+      // Chart from the data: a smooth line through the weekly points
+      const CW = 724, CHH = 190, PADX = 20, X = (i) => PADX + (i * (CW - 2 * PADX)) / (SAV.length - 1), Y = (v) => 186 - (v / GOAL) * 150;
+      const pts = SAV.map((v, i) => [X(i), Y(v)]);
+      let d = `M${pts[0][0]} ${pts[0][1]}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+        d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0]} ${p2[1]}`;
+      }
+      document.getElementById("line").setAttribute("d", d);
+      document.getElementById("area").setAttribute("d", `${d} L${pts[pts.length - 1][0]} ${CHH} L${pts[0][0]} ${CHH} Z`);
+      const END = pts[pts.length - 1];
+      ["halo", "pt"].forEach((id) => { const c = document.getElementById(id); c.setAttribute("cx", END[0]); c.setAttribute("cy", END[1]); });
+
+      // Set points, measured once
+      const SEND = kSet("#send"), PAY = kSet("#pay"), QT0 = kSet("#qt", [0, 0]), CQ0 = kSet("#cq", [0, 0]);
+      // Every panel stays whole in its shot: width x scale <= 994 (43 px margin). Nothing readable above y 200 or below y 1670.
+      const SHOT = {
+        comp0: aim(540, 1565, 1.08, 540, 1190), // the field lands low and small ...
+        comp: aim(540, 1565, 1.28, 540, 930),   // ... and the camera pushes in on it: 973 px on screen (760 wide), text 72 px
+        wide: aim(540, 560, 1.1),               // header, question and answer, centred in the usable band
+        wide2: aim(540, 640, 1.2),              // pushes in while the answer writes
+        wide3: aim(540, 760, 1.2),              // slides down, toward the number, while the answer is still read
+        kpi0: aim(540, 1235, 1.12),
+        kpi: aim(540, 1235, 1.2),               // the number and its chart (820 x 1.2 = 984)
+        goal: aim(540, 1719, 1.2, 540, 1010),   // the goal card and its button
+        back: aim(540, 1000, 0.8),              // pull back: the app falls behind the notification
+      };
+      const big = (c, k) => ({ scale: c.scale * k, x: c.x * k, y: c.y * k });
+      const PAR = [["#far", 0.3]];   // parallax: how much of the camera the aurora takes
+
+      // Initial states (outside the timeline: seeking to 0 is clean)
+      gsap.set("#h2", { opacity: 0.7, y: 40, filter: "blur(9px)" });
+      gsap.set(["#h1", "#h3"], { opacity: 0, y: 40, filter: "blur(9px)" });
+      gsap.set("#hook", { scale: 1.5 });
+      gsap.set("#cam", { ...SHOT.comp0, opacity: 0 });
+      PAR.forEach(([s]) => gsap.set(s, { scale: 1, x: 0, y: 0 }));
+      gsap.set(["#head", "#q", "#ans", "#cht", "#goal"], { opacity: 0 });
+      gsap.set("#q", { transformOrigin: "0 0" });
+      gsap.set("#pt", { attr: { r: 0 } }); gsap.set("#halo", { attr: { r: 0 } });
+      gsap.set("#delta", { opacity: 0 });
+      gsap.set("#touch", { x: SEND[0] + 70, y: SEND[1] + 230 });
+      gsap.set("#ring", { x: 0, y: 0 });
+      gsap.set("#endin", { opacity: 0 });
+      gsap.set("#cta", { opacity: 0 }); gsap.set("#tag", { opacity: 0 });
+
+      // Aurora: three patches drift on slow sine loops, driven by the timeline
+      const BL = [["#aur i:nth-child(1)", -330, -190, [[-250, -110], [-380, -20], [-310, -150]]], ["#aur i:nth-child(2)", 380, 560, [[300, 640], [470, 520], [330, 590]]], ["#aur i:nth-child(3)", -230, 1110, [[-120, 1040], [-300, 1180], [-210, 1090]]]];
+      BL.forEach(([s, x, y]) => gsap.set(s, { x, y }));
+      gsap.set("#aur", { opacity: 0.88 });
+
+      const tl = gsap.timeline();
+      const arrive = "expo.out", travel = "power2.inOut", leave = "power3.in";
+      const camTo = (t, dur, ease, st) => {
+        tl.to("#cam", { scale: st.scale, x: st.x, y: st.y, duration: dur, ease }, t);
+        PAR.forEach(([s, k]) => tl.to(s, { scale: 1 + (st.scale - 1) * k, x: st.x * k, y: st.y * k, duration: dur, ease }, t));
+      };
+      const camFrom = (t, dur, ease, from, st) => {
+        tl.fromTo("#cam", from, { scale: st.scale, x: st.x, y: st.y, duration: dur, ease, immediateRender: false }, t);
+        PAR.forEach(([s, k]) => tl.fromTo(s, { scale: 1 + (from.scale - 1) * k, x: from.x * k, y: from.y * k }, { scale: 1 + (st.scale - 1) * k, x: st.x * k, y: st.y * k, duration: dur, ease, immediateRender: false }, t));
+      };
+      const camDrift = (t, dur, st, dx, dy, ds = 0) => camTo(t, dur, "none", { scale: st.scale * (1 + ds), x: st.x + dx, y: st.y + dy });
+      // Blur on the camera: peak mid-move, none at rest; the filter is cleared at the end so the panels keep their backdrop
+      const camBlur = (t, from, dur, ease = "power2.out") => {
+        tl.fromTo("#cam", { filter: `blur(${from}px)` }, { filter: "blur(0px)", duration: dur, ease, immediateRender: false }, t);
+        tl.set("#cam", { filter: "none" }, t + dur + 0.002);
+      };
+
+      // Aurora on the clock of the film
+      BL.forEach(([s, , , path]) => tl.to(s, { keyframes: path.map(([x, y], i) => ({ x, y, scale: 1 + 0.06 * (i % 2), duration: BASE / path.length, ease: "sine.inOut" })), duration: BASE }, 0));
+
+      // 1. Hook (0-1.25): the lead word alone close, the line builds around it as the frame pulls back, then the zoom through
+      tl.to("#h2", { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: arrive }, 0);
+      tl.to("#hook", { scale: 1.58, duration: 0.42, ease: "none" }, 0);
+      tl.to("#hook", { scale: 1, duration: 0.55, ease: kBezier(0.5, 0, 0.05, 1) }, 0.42);
+      tl.to("#h1", { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: arrive }, 0.5);
+      tl.to("#h3", { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: arrive }, 0.58);
+      tl.to("#hook", { scale: 1.6, filter: "blur(20px)", opacity: 0, duration: 0.28, ease: leave }, 0.97);
+      kCue(tl, "whoosh", 1.02, { gain: 0.7 });
+      PAR.forEach(([s]) => tl.to(s, { scale: 1.14, duration: 0.3, ease: leave }, 0.97));
+      tl.set("#cam", { opacity: 1 }, 1.1);
+
+      // 2. The question, close (1.1-2.6): lands from a deeper, blurred frame; typed into the field
+      camFrom(1.1, 0.93, arrive, big(SHOT.comp0, 1.16), SHOT.comp0);
+      camTo(1.75, 0.6, travel, SHOT.comp);
+      camBlur(1.1, 16, 0.6);
+      camDrift(2.35, 0.76, SHOT.comp, 12, -6, 0.015);
+      kType(tl, "#cq", 1.25, { cps: 0.028, caret: true, blur: 3.05 });
+
+      // 3. Send (2.6): the message leaves the field and rises into the conversation; the camera lets go
+      tl.to("#touch", { opacity: 0.95, x: SEND[0], y: SEND[1], ...kSpring(0.5, 0), duration: 0.55 }, 2.55);
+      tl.to("#touch", { scale: 0.82, duration: 0.09, ease: "power2.out", yoyo: true, repeat: 1 }, 3.05);
+      tl.to("#send", { scale: 0.88, duration: 0.09, ease: "power2.out", yoyo: true, repeat: 1 }, 3.05);
+      tl.to("#touch", { opacity: 0, duration: 0.3, ease: kCurve.standard }, 3.21);
+      tl.set("#ring", { x: SEND[0], y: SEND[1] }, 3.05);
+      tl.fromTo("#ring", { scale: 0.3, opacity: 1 }, { scale: 1.5, opacity: 0, duration: 0.5, ease: "power2.out", immediateRender: false }, 3.05);
+      kCue(tl, "tap", 3.05);
+      tl.set("#cq", { opacity: 0 }, 3.19);
+      tl.fromTo("#q", { opacity: 0, x: CQ0[0] - QT0[0], y: CQ0[1] - QT0[1] }, { opacity: 1, x: 0, y: 0, ...kSpring(0.85, 0.04), immediateRender: false }, 3.05);
+      tl.fromTo("#q", { filter: "blur(6px)" }, { filter: "blur(0px)", duration: 0.5, ease: "power2.out", immediateRender: false }, 3.05);
+      tl.to("#comp", { opacity: 0, y: 36, duration: 0.3, ease: "power2.in" }, 3.21);
+      camTo(3.11, 1.0, arrive, SHOT.wide);
+      camBlur(3.11, 9, 0.4);
+      kCue(tl, "whoosh", 3.2, { gain: 0.5 });
+      kBlurIn(tl, "#head", 3.45, { blur: 8, y: 14, dur: 0.7, spring: [0.6, 0] });
+
+      // 4. The answer writes itself (3.5-4.7) and stays lit for its read; the camera slides on toward the number, the chat steps back at 5.9
+      kBlurIn(tl, "#ans", 3.5, { blur: 8, y: 14, dur: 0.7, spring: [0.6, 0] });
+      kMask(tl, "#anst", 3.65, { gap: 0.11, spring: [0.5, 0] });
+      kCue(tl, "type", 3.65, { dur: 0.7, gain: 0.6 });
+      camTo(3.9, 0.8, travel, SHOT.wide2);
+      camTo(4.75, 1.0, travel, SHOT.wide3);
+      kBlurIn(tl, "#cht", 5.85, { blur: 8, y: 14, dur: 0.7, spring: [0.6, 0] });
+      camTo(5.86, 0.6, travel, SHOT.kpi0);
+      camTo(6.43, 0.5, travel, SHOT.kpi);
+      kDim(tl, ["#q", "#head"], 5.9, { to: 0.1, dur: 0.3 });   // their text would sit in the top 200 px: out of the shot
+      kDim(tl, ["#ans"], 5.9, { to: 0.3, dur: 0.4 });
+      kRoll(tl, "#kpi", 5.95, { from: 180, locale: "fr-FR", spring: [0.8, 0] });
+      tl.fromTo("#chwrap", { clipPath: "inset(-30px 724px -30px -30px)" }, { clipPath: "inset(-30px -60px -30px -30px)", duration: 0.95, ease: "power2.inOut", immediateRender: false }, 5.95);
+      tl.to("#pt", { attr: { r: 12 }, ...kSpring(0.4, 0.05) }, 6.8);
+      tl.to("#halo", { attr: { r: 30 }, ...kSpring(0.55, 0) }, 6.8);
+      kBlurIn(tl, "#delta", 6.15, { blur: 6, y: 10, dur: 0.6, spring: [0.5, 0] });
+      kCue(tl, "pop", 6.35, { gain: 0.6 });
+      camDrift(6.93, 0.38, SHOT.kpi, 4, 6);
+
+      // 5. The goal: the camera slides down to the card; one touch on "Programmer le virement" once the card has been read
+      camTo(7.31, 1.1, travel, SHOT.goal);
+      kDim(tl, ["#cht", "#ans"], 7.36, { to: 0.1, dur: 0.3 });
+      kBlurIn(tl, "#goal", 7.41, { blur: 8, y: 14, dur: 0.7, spring: [0.6, 0] });
+      kCue(tl, "whoosh", 7.31, { gain: 0.4 });
+      tl.set("#touch", { x: PAY[0] + 90, y: PAY[1] + 260, scale: 1 }, 7.3);
+      tl.to("#touch", { opacity: 0.95, x: PAY[0] + 20, y: PAY[1] + 6, ...kSpring(0.6, 0), duration: 0.75 }, 7.85);
+      camDrift(8.41, 0.81, SHOT.goal, 5, 5);
+      tl.to("#touch", { scale: 0.82, duration: 0.09, ease: "power2.out", yoyo: true, repeat: 1 }, 8.62);
+      tl.to("#pay", { scale: 0.96, duration: 0.09, ease: "power2.out", yoyo: true, repeat: 1 }, 8.62);
+      tl.set("#ring", { x: PAY[0] + 20, y: PAY[1] + 6 }, 8.62);
+      tl.fromTo("#ring", { scale: 0.3, opacity: 1 }, { scale: 1.6, opacity: 0, duration: 0.5, ease: "power2.out", immediateRender: false }, 8.62);
+      kCue(tl, "tap", 8.62);
+      tl.to("#pfill", { opacity: 1, duration: 0.2, ease: kCurve.standard }, 8.64);
+      tl.to("#plab", { opacity: 0, duration: 0.12 }, 8.64);
+      tl.to("#pok", { opacity: 1, duration: 0.2 }, 8.72);
+
+      // 6. Payoff: the notification lands under the top margin, then lifts to the centre and grows while the app falls back; the goal card gives way to it
+      tl.fromTo("#notif", { opacity: 0, y: -500, scale: 1, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: arrive, immediateRender: false }, 8.8);
+      tl.set("#notif", { filter: "none" }, 9.32);
+      kCue(tl, "notify", 8.85);
+      tl.to("#touch", { opacity: 0, duration: 0.25, ease: kCurve.standard }, 8.77);
+      tl.to("#notif", { y: 0, scale: 1.33, duration: 0.5, ease: arrive }, 9.22);
+      camTo(9.22, 1.0, arrive, SHOT.back);
+      kDim(tl, ["#head", "#q", "#ans", "#cht"], 9.22, { to: 0.2, dur: 0.5 });
+      kDim(tl, ["#goal"], 9.22, { to: 0, dur: 0.5 });
+      tl.to("#notif", { scale: 1.38, duration: 1.15, ease: "none" }, 9.72);
+      camDrift(10.22, 0.65, SHOT.back, 8, -4);
+
+      // 7. End card: the layers leave in depth, the aurora swells, the mark comes forward out of the blur
+      tl.to("#notif", { y: -60, opacity: 0, filter: "blur(12px)", duration: 0.4, ease: leave }, 10.92);
+      ["#goal", "#cht", "#ans", "#q", "#head"].forEach((s, i) => tl.to(s, { y: 30, scale: 0.94, opacity: 0, filter: "blur(12px)", duration: 0.45, ease: leave }, 10.87 + i * 0.05));
+      tl.to("#aur", { opacity: 1, scale: 1.22, duration: BASE - 10.87, ease: "none" }, 10.87);
+      tl.to("#cam", { opacity: 0, duration: 0.01 }, 11.32);
+      tl.fromTo("#endin", { opacity: 0, scale: 0.9, filter: "blur(18px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.85, ease: arrive, immediateRender: false }, 11.22);
+      kCue(tl, "pop", 11.32, { gain: 0.8 });
+      tl.to("#endcol", { scale: 1.1, duration: BASE - 11.22, ease: "none" }, 11.22);
+      kBlurIn(tl, "#tag", 11.42, { blur: 8, y: 12, dur: 0.7, spring: [0.6, 0] });
+      kBlurIn(tl, "#cta", 11.52, { blur: 8, y: 12, dur: 0.7, spring: [0.6, 0] });
+
+      const main = gsap.timeline({ paused: true }).add(tl.timeScale(BASE / LEN), 0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = main;
+    </script>
+  </body>
+</html>

@@ -1,0 +1,114 @@
+/* Look "glass": AI / modern fintech / crypto, a premium dark product.
+   Deep blue-black ground with an aurora of 2-3 blurred colour patches that drift slowly (the film drives them from its
+   timeline); frosted-glass panels (translucent fill, backdrop blur, a 2 px lit edge on top, a diagonal sheen); depth by
+   layers with parallax (the aurora far behind, the UI on the camera: no props, no spheres). Sora 400-600, thin 1.6 px line icons in
+   glass tiles, titles in a sober white-to-lilac gradient. Tempo: floating and soft (0.6-0.8 s expo.out arrivals that go
+   from blur to sharp, slow camera, springs almost critically damped, no visible bounce, seams by blur and depth).
+   For: AI assistants, fintech and banking apps, crypto and web3 dashboards, premium dark SaaS, devtools with a
+   "future" tone. Link order: kit.css, looks/glass.css, brand.css (brand.py with --mode dark recolours the accent;
+   see SHOTS.md of examples/glass for what it overwrites). Markup: .k-stage.k-glass on the root, then
+   <div class="k-far"><div class="k-aurora"><i></i><i></i><i></i></div></div><div class="k-grain"></div>. */
+
+@font-face { font-family: "Sora"; src: url("../fonts/sora-latin.woff2") format("woff2"); font-weight: 100 800; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sora"; src: url("../fonts/sora-latin-ext.woff2") format("woff2"); font-weight: 100 800; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF; }
+
+:root {
+  /* text: light on dark, every pair checked against the panel tint (#1a1c3a-ish) */
+  --k-ink: #f4f5ff; --k-ink-2: #d6d9f0; --k-muted: #aeb3d2; --k-faint: #9ca2c6;
+  --k-line: rgba(255, 255, 255, .10); --k-ghost: rgba(255, 255, 255, .12); --k-soft: rgba(255, 255, 255, .05);
+  --k-accent: #7f6bff; --k-accent-soft: rgba(127, 107, 255, .18); --k-accent-2: #5fd4ff;
+  --k-ok: #3ee0a0; --k-ok-bg: rgba(62, 224, 160, .16); --k-ok-ink: #6df0bc; --k-ok-line: rgba(62, 224, 160, .4);
+  --k-wait-bg: rgba(255, 190, 90, .16); --k-wait-ink: #ffc978;
+  --k-font: "Sora", "Geist", system-ui, sans-serif;
+  --k-surface: #15173a; --k-bar-1: rgba(255, 255, 255, .06); --k-bar-2: rgba(255, 255, 255, .03); --k-hair: rgba(255, 255, 255, .10); --k-url: #aeb3d2;
+  --k-ctl-line: rgba(255, 255, 255, .14); --k-off: #9ca2c6; --k-col-head: #c4c8e4; --k-ink-line: rgba(255, 255, 255, .55);
+  --k-on-accent: #0b0c1e; --k-btn-bg: var(--k-accent); --k-on-btn: #0b0c1e; --k-tip-bg: #23264f; --k-on-tip: #f4f5ff;
+  --k-disabled-bg: rgba(255, 255, 255, .12); --k-disabled-ink: #c4c8e4; --k-tag-bg: rgba(255, 255, 255, .08); --k-tag-ink: #d6d9f0;
+  --k-shadow: 0, 0, 8; --k-glass: 255, 255, 255;
+  --k-r-win: 44px; --k-r-card: 40px; --k-r-ctl: 28px; --k-r-sm: 20px; --k-r-btn: 999px; --k-r-tag: 999px;
+  --k-em-font: var(--k-font); --k-em-style: normal; --k-em-weight: 500; --k-title-weight: 500; --k-title-track: -.045em; --k-em-track: -.045em;
+  --k-cream: #090a1c; --k-night: #060713; --k-night-em: #a99cff;
+  --k-ground-1: #0b0c22; --k-ground-2: #05060f;
+  --k-glow: rgba(127, 107, 255, .16); --k-edge: rgba(255, 255, 255, .10); --k-on-tile: #fff;
+  --k-em-color: var(--k-accent-2);
+  /* aurora: three patches, taken from the accent so a brand recolours them */
+  --k-aur-1: var(--k-accent); --k-aur-2: var(--k-accent-2); --k-aur-3: #ff6cc0;
+  /* depth, one family: a 2 px lit edge on top, then a long dark shadow. No coloured glow under panels. */
+  --k-sh-rest: inset 0 2px 0 rgba(255, 255, 255, .26), 0 22px 50px -26px rgba(0, 0, 8, .7);
+  --k-sh-raise: inset 0 2px 0 rgba(255, 255, 255, .42), 0 36px 80px -28px rgba(0, 0, 8, .8);
+  --k-sh-float: inset 0 2px 0 rgba(255, 255, 255, .42), 0 70px 150px -50px rgba(0, 0, 8, .85);
+}
+
+/* Ground: deep blue-black, a faint lilac lift at the top. The aurora and the grain sit above it. */
+.k-stage { background: radial-gradient(120% 70% at 50% -10%, var(--k-glow), transparent 62%), linear-gradient(180deg, var(--k-ground-1), var(--k-ground-2)); color: var(--k-ink); }
+.k-far { position: absolute; inset: 0; pointer-events: none; }
+.k-aurora { position: absolute; inset: -220px; }
+.k-aurora i { position: absolute; border-radius: 50%; width: 1500px; height: 1500px; left: 0; top: 0; }
+.k-aurora i:nth-child(1) { background: radial-gradient(closest-side, color-mix(in srgb, var(--k-aur-1) 88%, transparent) 0%, color-mix(in srgb, var(--k-aur-1) 56%, transparent) 30%, color-mix(in srgb, var(--k-aur-1) 20%, transparent) 62%, transparent 100%); }
+.k-aurora i:nth-child(2) { background: radial-gradient(closest-side, color-mix(in srgb, var(--k-aur-2) 78%, transparent) 0%, color-mix(in srgb, var(--k-aur-2) 44%, transparent) 30%, color-mix(in srgb, var(--k-aur-2) 15%, transparent) 62%, transparent 100%); }
+.k-aurora i:nth-child(3) { background: radial-gradient(closest-side, color-mix(in srgb, var(--k-aur-3) 72%, transparent) 0%, color-mix(in srgb, var(--k-aur-3) 40%, transparent) 30%, color-mix(in srgb, var(--k-aur-3) 13%, transparent) 62%, transparent 100%); }
+.k-grain { position: absolute; inset: 0; pointer-events: none; opacity: .3;
+  background: radial-gradient(130% 90% at 50% 45%, transparent 52%, rgba(0, 0, 8, .5) 100%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .16 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+/* Window and bar (rarely used here: a glass sheet, no traffic lights) */
+.k-win { background: linear-gradient(165deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .03)); border: 2px solid var(--k-edge); box-shadow: var(--k-sh-float);
+  -webkit-backdrop-filter: blur(34px) saturate(150%); backdrop-filter: blur(34px) saturate(150%); }
+.k-bar { background: transparent; border-bottom: 2px solid var(--k-hair); }
+.k-bar i, .k-bar i:nth-child(n) { background: rgba(255, 255, 255, .22); box-shadow: none; }
+.k-bar em { background: rgba(255, 255, 255, .06); border-color: var(--k-hair); }
+
+/* Panel: the heart of the look. Frosted fill, a lit 2 px top edge, a diagonal sheen. */
+.k-card { position: relative; background: linear-gradient(162deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .045) 46%, rgba(255, 255, 255, .075) 100%);
+  border: 2px solid rgba(255, 255, 255, .09); border-top-color: rgba(255, 255, 255, .22); box-shadow: var(--k-sh-rest);
+  -webkit-backdrop-filter: blur(32px) saturate(150%); backdrop-filter: blur(32px) saturate(150%); }
+.k-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(118deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .03) 24%, transparent 42%); }
+.k-card.me { background: linear-gradient(162deg, color-mix(in srgb, var(--k-accent) 46%, transparent) 0%, color-mix(in srgb, var(--k-accent) 20%, transparent) 100%); border-color: rgba(255, 255, 255, .14); border-top-color: rgba(255, 255, 255, .34); }
+
+/* Icon tile: tinted glass, thin line icon, lit rim */
+.k-tile { background: linear-gradient(160deg, color-mix(in srgb, var(--c1) 62%, transparent), color-mix(in srgb, var(--c2) 34%, transparent));
+  border-radius: calc(var(--t) * .34);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), inset 0 0 0 2px rgba(255, 255, 255, .12), 0 14px 30px -14px rgba(0, 0, 8, .7); }
+.k-tile::before { background: radial-gradient(120% 60% at 25% -10%, rgba(255, 255, 255, .5), rgba(255, 255, 255, .06) 50%, transparent 66%); }
+.k-tile svg { stroke-width: 1.6; }
+.k-ico { stroke-width: 1.6; }
+
+/* Notification: the payoff, the brightest glass of the film */
+.k-notif { background: linear-gradient(160deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, .08)); border: 2px solid rgba(255, 255, 255, .16); border-top-color: rgba(255, 255, 255, .4);
+  -webkit-backdrop-filter: blur(42px) saturate(170%); backdrop-filter: blur(42px) saturate(170%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -2px 0 rgba(255, 255, 255, .05), 0 60px 130px -34px rgba(0, 0, 8, .85); }
+.k-notif small { color: var(--k-ink-2); }
+
+/* Controls */
+.k-btn { background: linear-gradient(135deg, var(--k-btn-bg), color-mix(in srgb, var(--k-btn-bg) 55%, var(--k-accent-2))); font-weight: 600; letter-spacing: -.01em;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), 0 26px 50px -22px color-mix(in srgb, var(--k-btn-bg) 70%, #000); }
+.k-btn.off { background: rgba(255, 255, 255, .12); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .14); }
+.k-pill, .k-tag { font-weight: 600; letter-spacing: -.005em; border: 2px solid rgba(255, 255, 255, .06); }
+.p-ok { border-color: var(--k-ok-line); }
+.k-h { font-weight: 600; letter-spacing: -.035em; }
+.k-label { font-weight: 500; letter-spacing: -.005em; }
+.k-kpi { font-weight: 500; letter-spacing: -.055em; }
+.k-field > div { background: rgba(255, 255, 255, .05); border-color: var(--k-ctl-line); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .08); }
+.k-field.focus > div { border-color: color-mix(in srgb, var(--k-accent-2) 80%, transparent); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .12), 0 0 0 6px color-mix(in srgb, var(--k-accent-2) 16%, transparent); }
+.k-caret { background: var(--k-accent-2); }
+.k-ev { background: rgba(255, 255, 255, .08); box-shadow: var(--k-sh-rest); }
+.k-slot { background: rgba(255, 255, 255, .05); }
+.k-col { background: rgba(255, 255, 255, .045); }
+
+/* Chart: a thin lit line with a soft aura, an area that fades to nothing */
+.k-chart .grid { stroke: rgba(255, 255, 255, .08); stroke-width: 2; }
+.k-chart .line { stroke: var(--k-accent-2); stroke-width: 4; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--k-accent-2) 60%, transparent)); }
+.k-chart .pt { fill: #fff; stroke: var(--k-accent-2); }
+.k-chart stop { stop-color: var(--k-accent-2); }
+
+/* Titles: Sora 500, tight, a sober white-to-lilac gradient; the accent word runs accent-2 to accent.
+   The gradient is painted on the element that moves (background-clip: text is lost on a child that gets its own layer). */
+.k-title { font-weight: var(--k-title-weight); letter-spacing: var(--k-title-track); line-height: 1; }
+.k-gt, .k-title .w { background: linear-gradient(176deg, #fff 18%, color-mix(in srgb, #fff 62%, var(--k-accent)) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+.k-title em, .k-gt em { background: linear-gradient(100deg, var(--k-accent-2) 0%, color-mix(in srgb, var(--k-accent-2) 45%, var(--k-accent)) 55%, var(--k-aur-3) 120%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; padding-right: .06em; }
+.k-cream, .k-night { background: transparent; }
+
+/* Cursor: white arrow, dark outline (it must read on dark glass) */
+.k-cursor { --k-cursor: #fff; filter: drop-shadow(0 6px 14px rgba(0, 0, 8, .6)); }
+.k-cursor path { stroke: #0b0c1e; }
+.k-ring { border-color: var(--k-accent-2); }

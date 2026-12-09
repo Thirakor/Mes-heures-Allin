@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1350" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/kit/kit.css" />
+    <link rel="stylesheet" href="assets/kit/looks/editorial.css" />
+    <script src="assets/kit/icons.js"></script>
+    <script src="assets/kit/motion.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1350px; overflow: hidden; background: var(--k-cream); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; }
+      .cap { font-family: var(--k-font); font-size: 28px; font-weight: 600; letter-spacing: var(--k-caps); text-transform: uppercase; line-height: 1.2; }
+
+      /* Hook: a cover. Caps label, a double rule, the title at 210 px, a rule that draws, a line of small caps. */
+      #hook { position: absolute; inset: 0; z-index: 1; transform-origin: 540px 675px; }
+      #hook .cap, #end .cap { font-size: 36px; }
+      #h-top { position: absolute; left: 90px; top: 130px; color: var(--k-ink); }
+      #h-no { position: absolute; right: 90px; top: 130px; color: var(--k-muted); }
+      #h-dbl { position: absolute; left: 90px; top: 188px; width: 900px; height: 3px; border-top: 3px double var(--k-ink-line); transform-origin: 0 50%; }
+      #h-title { position: absolute; left: 84px; top: 560px; font-size: 210px; line-height: 1; }
+      #h-title .l { display: block; }
+      #h-rule { position: absolute; left: 90px; top: 1040px; width: 900px; height: 1px; background: var(--k-ink); transform-origin: 0 50%; }
+      #h-sub { position: absolute; left: 90px; top: 1080px; color: var(--k-muted); clip-path: inset(0 0 0 0); }
+
+      /* Camera: the only element that scales. Every text is 28 px or more at x1.0. */
+      #cam { position: absolute; inset: 0; z-index: 2; transform-origin: 540px 675px; }
+      .k-win { left: 60px; top: 80px; width: 960px; height: 2300px; }
+      .sec-l { position: absolute; left: 56px; color: var(--k-accent); }
+      .sec-h { position: absolute; left: 56px; font-family: var(--k-display); font-size: 72px; font-weight: 360; letter-spacing: -.025em; line-height: 1.05; white-space: nowrap; }
+      .sec-p { position: absolute; right: 56px; font-family: var(--k-display); font-size: 72px; font-weight: 360; letter-spacing: -.025em; line-height: 1.05; color: var(--k-accent); }
+      .rl { position: absolute; left: 56px; right: 56px; height: 1px; background: var(--k-rule-soft); transform-origin: 0 50%; }
+      .rl.ink { background: var(--k-ink-line); }
+      .k-bar b, .k-bar em { font-size: 32px; }
+      .cap.sec-l { font-size: 32px; }
+      .dish { position: absolute; left: 0; right: 0; height: 190px; }
+      .dish .cl { position: absolute; left: 170px; top: 18px; font-size: 32px; color: var(--k-accent); white-space: nowrap; }
+      .dish .dn { position: absolute; left: 170px; top: 60px; font-family: var(--k-display); font-size: 58px; font-weight: 380; letter-spacing: -.015em; line-height: 1.05; white-space: nowrap; }
+      .dish .ds { position: absolute; left: 170px; top: 132px; font-size: 34px; line-height: 1.3; color: var(--k-muted); white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+      .dish .ds i { font-style: normal; font-weight: 600; color: var(--k-ink); }
+      .dish .big { position: absolute; right: 56px; top: 30px; font-family: var(--k-display); font-size: 128px; font-weight: 300; line-height: 1; color: var(--k-off); letter-spacing: -.03em; clip-path: inset(-6% 0 -6% 0); }
+      .slot { position: absolute; left: 0; right: 0; height: 132px; }
+      .slot::before { content: ""; position: absolute; left: 70px; right: 70px; top: 0; height: 1px; background: var(--k-rule-soft); }
+      .slot.last::after { content: ""; position: absolute; left: 70px; right: 70px; bottom: 0; height: 1px; background: var(--k-rule-soft); }
+      .slot .fill { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: var(--k-accent); opacity: 0; }
+      .slot .sd, .slot .st, .slot .sr { position: absolute; top: 0; height: 132px; display: flex; align-items: center; white-space: nowrap; }
+      .slot .sd { left: 70px; font-family: var(--k-display); font-size: 56px; font-weight: 380; letter-spacing: -.02em; }
+      .slot .st { left: 330px; font-size: 34px; font-weight: 500; font-variant-numeric: tabular-nums lining-nums; }
+      .slot .sr { right: 70px; width: 250px; font-size: 32px; letter-spacing: .12em; justify-content: flex-end; color: var(--k-faint); overflow: hidden; clip-path: inset(0); }
+      .slot .sr span { position: absolute; right: 0; display: flex; align-items: center; gap: 12px; }
+      .slot.full .sd, .slot.full .st, .slot.full .sr { color: var(--k-off); }
+      .slot.full .st s { text-decoration-thickness: 1px; }
+      #sr-b .k-ico { width: 30px; height: 30px; }
+      .k-cursor { width: 84px; height: 84px; left: -16px; top: -11px; z-index: 3; }
+      #ring { position: absolute; left: -45px; top: -45px; width: 90px; height: 90px; opacity: 0; z-index: 3; }
+
+      /* The e-mail: the payoff. A printed card, outside the camera. */
+      #mail { left: 150px; top: 675px; width: 780px; z-index: 3; color: var(--k-ink); }
+      .m-top { display: flex; justify-content: space-between; padding-bottom: 24px; border-bottom: 1px solid var(--k-rule-soft); }
+      #mail .cap, .m-meta dt { font-size: 30px; }
+      .m-top .cap:first-child { color: var(--k-ink); } .m-top .cap:last-child { color: var(--k-muted); }
+      .m-meta { margin-top: 24px; }
+      .m-meta div { display: flex; align-items: baseline; height: 46px; }
+      .m-meta dt { width: 150px; color: var(--k-muted); font-size: 30px; font-weight: 600; letter-spacing: var(--k-caps); text-transform: uppercase; }
+      .m-meta dd { font-size: 32px; font-weight: 500; }
+      .m-title { margin-top: 40px; font-family: var(--k-display); font-size: 92px; font-weight: 340; letter-spacing: -.03em; line-height: 1.04; }
+      .m-title em { font-style: normal; color: var(--k-accent); }
+      .m-slot { position: relative; margin-top: 36px; padding-top: 28px; display: flex; justify-content: space-between; align-items: flex-end; }
+      .m-slot .rule { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--k-ink); transform-origin: 0 50%; }
+      .m-slot .cap { color: var(--k-accent); }
+      .m-slot b { display: block; font-family: var(--k-display); font-weight: 340; font-size: 96px; letter-spacing: -.03em; line-height: 1.02; }
+      .m-slot .r { text-align: right; font-size: 32px; font-weight: 500; line-height: 1.35; color: var(--k-ink-2); padding-bottom: 12px; }
+      .m-sign { margin-top: 36px; font-family: var(--k-display); font-size: 44px; font-weight: 340; letter-spacing: -.015em; line-height: 1.15; }
+      .m-sign small { display: block; margin-top: 6px; font-family: var(--k-font); font-size: 30px; font-weight: 400; letter-spacing: 0; color: var(--k-muted); }
+
+      /* End card: ink rises like a curtain; the name, a rule, a line of small caps and the call to action. */
+      #end { position: absolute; inset: 0; z-index: 5; }
+      #ink { position: absolute; inset: 0; background: var(--k-night); clip-path: inset(100% 0 0 0); }
+      #endin { position: absolute; inset: 0; transform-origin: 540px 675px; }
+      #e-top { position: absolute; left: 90px; top: 130px; color: var(--k-night-em); }
+      #e-title { position: absolute; left: 84px; top: 470px; font-size: 250px; line-height: 1.04; }
+      #e-rule { position: absolute; left: 90px; top: 1020px; width: 900px; height: 1px; background: var(--k-on-btn); transform-origin: 0 50%; }
+      #e-sub { position: absolute; left: 90px; top: 1060px; color: var(--k-on-btn); clip-path: inset(0 0 0 0); }
+      #e-cta { position: absolute; left: 90px; top: 1150px; clip-path: inset(0 0 0 0); }
+      #e-cta .k-btn { font-size: 34px; background: var(--k-surface); color: var(--k-ink); gap: 18px; display: inline-flex; align-items: center; }
+      #e-cta .k-ico { width: 30px; height: 30px; }
+    </style>
+  </head>
+  <body>
+    <!-- LEN: data-duration below and the LEN constant in the script must match. -->
+    <div id="root" class="k-stage k-portrait" data-composition-id="main" data-start="0" data-duration="12" data-fps="60" data-width="1080" data-height="1350">
+      <!-- ui-motion:sound (written by scripts/sound.mjs from the kCue marks: change the cues, then run it again) -->
+      <!-- /ui-motion:sound -->
+      <div id="hook">
+        <p class="cap" id="h-top">Maison Orme</p><p class="cap k-num" id="h-no">N° 14</p>
+        <div id="h-dbl"></div>
+        <h1 class="k-title" id="h-title" data-layout-allow-overlap><span class="l" id="h-a">La carte</span><span class="l"><em id="h-b">du soir</em></span></h1>
+        <div id="h-rule"></div>
+        <p class="cap" id="h-sub">Dîner du jeudi au dimanche</p>
+      </div>
+
+      <div id="cam">
+        <div class="k-win" id="win">
+          <div class="k-bar"><b>Maison Orme</b><em>Réservations</em></div>
+
+          <p class="cap sec-l" id="l1" style="top:128px">Carte du soir</p>
+          <h2 class="sec-h" id="h2a" style="top:172px">Menu en trois temps</h2>
+          <span class="sec-p k-num" id="mprice" style="top:172px">68 €</span>
+
+          <i class="rl ink" id="r0" style="top:330px"></i><i class="rl" id="r1" style="top:520px"></i><i class="rl" id="r2" style="top:710px"></i><i class="rl ink" id="r3" style="top:900px"></i>
+          <div class="dish" id="d0" style="top:330px"><span class="cap cl">I · Entrée</span><span class="dn">Velouté de panais</span><span class="ds">noisette brûlée · <i id="px0">14</i> €</span><span class="big k-num">1</span></div>
+          <div class="dish" id="d1" style="top:520px"><span class="cap cl">II · Plat</span><span class="dn">Pigeon de Bresse</span><span class="ds">jus au cacao · <i id="px1">38</i> €</span><span class="big k-num">2</span></div>
+          <div class="dish" id="d2" style="top:710px"><span class="cap cl">III · Dessert</span><span class="dn">Poire au safran</span><span class="ds">sablé breton · <i id="px2">12</i> €</span><span class="big k-num">3</span></div>
+
+          <p class="cap sec-l" id="l2" style="top:1200px">Réserver</p>
+          <h2 class="sec-h" id="h2b" style="top:1244px">Choisir un créneau</h2>
+
+          <div class="slot" id="s0" style="top:1380px"><span class="sd">Jeudi</span><span class="st">19 h 30</span><span class="sr cap"><span>3 déc.</span></span></div>
+          <div class="slot full" id="s1" style="top:1512px"><span class="sd">Vendredi</span><span class="st">Complet</span><span class="sr cap"><span>4 déc.</span></span></div>
+          <div class="slot" id="s2" style="top:1644px"><div class="fill" id="sfill"></div><span class="sd">Samedi</span><span class="st">20 h 30 · 2 couverts</span><span class="sr cap"><span id="sr-a">5 déc.</span><span id="sr-b"><svg class="k-ico" data-icon-line="check"></svg>Confirmée</span></span></div>
+          <div class="slot last" id="s3" style="top:1776px"><span class="sd">Dimanche</span><span class="st">12 h 30</span><span class="sr cap"><span>6 déc.</span></span></div>
+        </div>
+        <div id="ring"><svg viewBox="0 0 90 90" width="90" height="90"><circle cx="45" cy="45" r="42" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--k-accent)" /></svg></div>
+        <svg class="k-cursor" id="cursor" viewBox="0 0 24 24"><path d="M4.5 3.2 19 11.6l-6.3 1.6-3.4 5.8z" /></svg>
+      </div>
+
+      <div class="k-notif" id="mail" data-layout-allow-overlap>
+        <div class="m-top"><span class="cap">Maison Orme</span><span class="cap k-num">Réf. 0482</span></div>
+        <dl class="m-meta"><div><dt>De</dt><dd>Maison Orme</dd></div><div><dt>À</dt><dd>Camille Aubert</dd></div><div><dt>Objet</dt><dd>Votre table du samedi</dd></div></dl>
+        <h3 class="m-title" id="m-title">Votre table est <em>réservée.</em></h3>
+        <div class="m-slot"><i class="rule" id="m-rule"></i><div><span class="cap">Samedi 5 décembre</span><b class="k-num">20 h 30</b></div><div class="r">2 couverts<br />Salle des tilleuls</div></div>
+        <p class="m-sign" id="m-sign">À samedi,<small>L’équipe de la Maison Orme</small></p>
+      </div>
+
+      <div id="end">
+        <div id="ink"></div>
+        <div id="endin" class="k-night" style="background:transparent">
+          <p class="cap" id="e-top">Table réservée</p>
+          <h2 class="k-title" id="e-title" data-layout-allow-overlap><span class="l" style="display:block">Maison</span><span class="l" style="display:block"><em>Orme</em></span></h2>
+          <div id="e-rule"></div>
+          <p class="cap" id="e-sub">Samedi 20 h 30 · 2 couverts</p>
+          <div id="e-cta"><span class="k-btn">Réserver une table<svg class="k-ico" data-icon-line="chev"></svg></span></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      const BASE = 12, LEN = 12;
+      const W = 1080, H = 1350, CX = W / 2, CY = H / 2;
+      const aim = (fx, fy, s, sx = CX, sy = CY) => ({ scale: s, x: sx - CX - s * (fx - CX), y: sy - CY - s * (fy - CY) });
+      const toScreen = ([fx, fy], c) => [CX + c.x + c.scale * (fx - CX), CY + c.y + c.scale * (fy - CY)];
+
+      document.querySelectorAll("[data-icon]").forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+      document.querySelectorAll("[data-icon-line]").forEach((el) => (el.outerHTML = icon(el.dataset.iconLine).replace("<svg", '<svg class="k-ico"')));
+
+      // Shots (set coordinates, measured: every word wholly in frame or wholly out, framing.mjs)
+      const SHOT = {
+        close: aim(450, 695, 2.0),     // the three dishes: names at 116 px, the menu's right column out of frame
+        wide: aim(540, 620, 1.15),     // the carte on its sheet, every label at 36 px or more on screen
+        scroll: aim(540, 1690, 1.15),  // the slots
+        push: aim(540, 1790, 1.15),     // engaged on the Samedi row, the others dimmed
+      };
+      const RISE = 2100;
+      const ease = { arrive: "power3.out", travel: "power3.inOut", soft: "power2.inOut", drift: "none" };
+
+      // Initial states (outside the timeline: seeking to 0 is clean)
+      gsap.set("#cam", { ...SHOT.close, y: SHOT.close.y + RISE });
+      gsap.set("#cursor", { x: 1180, y: 1930, opacity: 0 });
+      gsap.set("#ring", { x: 700, y: 1790 });
+      gsap.set("#h-dbl", { scaleX: 0 }); gsap.set("#h-rule", { scaleX: 0 });
+      gsap.set("#h-sub", { clipPath: "inset(0 100% 0 0)" });
+      gsap.set(".rl", { scaleX: 0 });
+      gsap.set(".dish .big", { yPercent: 108, opacity: 0 });
+      gsap.set("#sr-b", { y: 90 });
+      gsap.set("#mail", { clipPath: "inset(0 0 100% 0)", yPercent: -50, scale: 1.2, opacity: 0 });
+      gsap.set("#m-rule", { scaleX: 0 });
+      gsap.set("#e-rule", { scaleX: 0 });
+      gsap.set("#e-sub", { clipPath: "inset(0 100% 0 0)" });
+      gsap.set("#e-cta", { clipPath: "inset(0 100% 0 0)" });
+      gsap.set("#e-top", { clipPath: "inset(0 100% 0 0)" });
+      gsap.set("#end", { opacity: 0 }); gsap.set("#e-title", { opacity: 0 });
+      gsap.set(".k-bar, #l1, #h2a, #mprice", { opacity: 0 });
+
+      const tl = gsap.timeline();
+      const SLOTS_DIM = ["#l2", "#h2b", "#s0", "#s1", "#s3"];
+
+      // 1. Hook (0-2.7): "La carte" is already on the page; "du soir" rises from behind its mask, the rules draw
+      tl.to("#h-dbl", { scaleX: 1, duration: 1.2, ease: ease.travel }, 0.1);
+      kMask(tl, "#h-b", 0.2, { spring: [0.9, 0], gap: 0.16 });
+      tl.to("#h-rule", { scaleX: 1, duration: 1.2, ease: ease.travel }, 0.4);
+      tl.to("#h-sub", { clipPath: "inset(0 0% 0 0)", duration: 0.9, ease: ease.arrive }, 0.9);
+      tl.to("#hook", { scale: 1.06, duration: 2.7, ease: ease.drift }, 0);
+      tl.to("#hook", { y: -260, duration: 1.5, ease: ease.soft }, 1.2);   // the cover slides up behind the sheet
+
+      // 2. The sheet rises over the cover (1.2-2.7), already framed on the dishes
+      tl.to("#cam", { y: SHOT.close.y, duration: 1.5, ease: ease.soft }, 1.2);
+      kCue(tl, "whoosh", 1.95, { gain: 0.5 });
+      tl.set("#hook", { opacity: 0 }, 2.75);
+
+      // 3. Close on the dishes (2.7-3.4): the rules are drawn. The prices are fixed: the camera drifts, the rules draw
+      tl.to("#cam", { ...aim(450, 695, 2.06), duration: 0.9, ease: ease.drift }, 2.7);
+      ["#r0", "#r1", "#r2", "#r3"].forEach((s, i) => tl.to(s, { scaleX: 1, duration: 1.0, ease: ease.travel }, 2.7 + i * 0.12));
+
+      // 4. Reveal: the camera draws back (3.4-4.4), the numerals are printed as they come into view
+      tl.to("#cam", { ...SHOT.wide, duration: 1.0, ease: ease.arrive }, 3.4);
+      [0, 1, 2].forEach((i) => tl.to(`#d${i} .big`, { yPercent: 0, duration: 0.9, ease: ease.arrive }, 4.05 + i * 0.16));
+      tl.set(".dish .big", { opacity: 1 }, 4.0);
+      kCue(tl, "pop", 4.2, { gain: 0.5 });
+      tl.to(".k-bar, #l1, #h2a, #mprice", { opacity: 1, duration: 0.5, ease: "power2.out" }, 4.0);
+      tl.to("#cam", { ...aim(540, 610, 1.165), duration: 0.65, ease: ease.drift }, 4.4);
+
+      // 5. Scroll to the slots (5.0-6.0); the cursor comes in from the right
+      tl.to("#cam", { ...SHOT.scroll, duration: 1.0, ease: ease.travel }, 5.0);
+      tl.set("#cursor", { opacity: 1 }, 5.4);
+      tl.to("#cursor", { x: 700, duration: 1.45, ease: ease.soft }, 5.4);
+      tl.to("#cursor", { y: 1790, duration: 1.45, ease: "power3.out" }, 5.4);
+
+      // 6. Engaged: the camera pushes on the Samedi row, the others step back (6.0-6.9)
+      tl.to("#cam", { ...SHOT.push, duration: 0.8, ease: ease.travel }, 6.0);
+      kDim(tl, SLOTS_DIM, 6.45, { to: 0.5, dur: 0.45 });
+
+      // 7. One choice: click at 6.9, the row is filled, the date turns into "Confirmée"
+      tl.to("#cursor", { scale: 0.86, duration: 0.07, ease: "power2.in", transformOrigin: "21% 14%" }, 6.9);
+      tl.to("#cursor", { scale: 1, duration: 0.25, ease: "power2.out" }, 6.97);
+      tl.fromTo("#ring", { scale: 0.3, opacity: 1 }, { scale: 1.5, opacity: 0, duration: 0.6, ease: "power2.out", immediateRender: false }, 6.9);
+      tl.to("#s2", { scale: 0.99, duration: 0.1, ease: "power2.out", yoyo: true, repeat: 1 }, 6.9);
+      kCue(tl, "click", 6.9);
+      tl.to("#sfill", { opacity: 1, duration: 0.5, ease: "power2.out" }, 6.95);
+      tl.to("#s2 .sd, #s2 .st", { color: kColor("on-accent"), duration: 0.45, ease: "power2.out" }, 6.95);
+      tl.to("#s2 .sr", { color: kColor("on-accent"), duration: 0.45, ease: "power2.out" }, 6.95);
+      tl.to("#sr-a", { y: -90, duration: 0.7, ease: ease.arrive }, 7.05);
+      tl.to("#sr-b", { y: 0, duration: 0.7, ease: ease.arrive }, 7.1);
+      tl.to("#cursor", { x: 1230, y: 2150, duration: 0.9, ease: "power2.in" }, 7.1);   // leaves the payoff, down and out
+      tl.to("#cam", { ...aim(540, 1790, 1.17), duration: 0.9, ease: ease.drift }, 6.8);
+
+      // 8. The confirmed row gives way to the e-mail (7.6-8.6): no ghost band, the card is printed from the top at the
+      //    centre and grows to 780 x 1.27 = 990 px (hero line 117 px) while it is held
+      tl.to([...SLOTS_DIM, "#s2 .sd", "#s2 .st", "#s2 .sr", "#sfill"], { opacity: 0, duration: 0.4, ease: "power2.inOut" }, 7.55);
+      tl.to("#cam", { opacity: 0, duration: 0.4, ease: "power2.inOut" }, 7.65);
+      tl.set("#mail", { opacity: 1 }, 7.6);
+      tl.to("#mail", { clipPath: "inset(0 0 0% 0)", duration: 0.9, ease: ease.arrive }, 7.6);
+      tl.to("#mail", { scale: 1.27, duration: 2.1, ease: "power2.out" }, 7.6);
+      kMask(tl, "#m-title", 7.85, { spring: [0.8, 0], gap: 0.1 });
+      tl.to("#m-rule", { scaleX: 1, duration: 0.9, ease: ease.travel }, 8.0);
+      kMask(tl, "#m-sign", 8.25, { by: "line", spring: [0.7, 0], gap: 0.12 });
+      kCue(tl, "notify", 7.9);
+
+      // 9. End card (9.35-12): ink rises from the bottom, the name is set, a rule is drawn, then the call to action
+      tl.set("#end", { opacity: 1 }, 9.05);
+      tl.to("#ink", { clipPath: "inset(0% 0 0 0)", duration: 0.75, ease: "power2.inOut" }, 9.1);
+      kCue(tl, "whoosh", 9.3, { gain: 0.6 });
+      tl.set("#mail", { opacity: 0 }, 9.7);   // covered by the ink first, then dropped
+      tl.to("#e-top", { clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: ease.arrive }, 9.5);
+      tl.set("#e-title", { opacity: 1 }, 9.72);
+      kMask(tl, "#e-title", 9.74, { spring: [0.9, 0], gap: 0.06, by: "line" });
+      tl.to("#e-rule", { scaleX: 1, duration: 1.0, ease: ease.travel }, 9.8);
+      tl.to("#e-sub", { clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: ease.arrive }, 9.8);
+      tl.to("#e-cta", { clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: ease.arrive }, 9.85);
+      tl.fromTo("#endin", { scale: 1 }, { scale: 1.04, duration: 2.3, ease: ease.drift, immediateRender: false }, 9.55);
+
+      const main = gsap.timeline({ paused: true }).add(tl.timeScale(BASE / LEN), 0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = main;
+    </script>
+  </body>
+</html>

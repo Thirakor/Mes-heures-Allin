@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/kit/kit.css" />
+    <link rel="stylesheet" href="assets/kit/looks/swiss.css" />
+    <script src="assets/kit/icons.js"></script>
+    <script src="assets/kit/motion.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1080px; overflow: hidden; background: var(--k-surface); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; }
+      /* Anton: line-height .86 wraps the capitals exactly (cap height .859 em), so a box is as tall as its letters */
+      .an { font-family: var(--k-display); font-weight: 400; line-height: .86; text-transform: uppercase; font-synthesis: none; white-space: nowrap; }
+
+      /* Poster: the hook. 180 px grid, "14—16" over a red JUIN block, in the same cells as the set */
+      #poster { position: absolute; inset: 0; z-index: 3; background: var(--k-surface); overflow: hidden; }
+      #poster .k-grid { inset: 0; }
+      #pz { position: absolute; inset: 0; transform-origin: 540px 540px; }
+      #p14, #p16 { position: absolute; top: 180px; font-size: 419px; height: 360px; color: var(--k-ink); }
+      #p14 { left: 60px; } #p16 { left: 635px; }
+      #pdash { position: absolute; left: 445px; top: 336px; width: 150px; height: 56px; background: var(--k-ink); transform-origin: 0 50%; }
+      #pjuin { position: absolute; left: 0; top: 540px; width: 1080px; height: 360px; background: var(--k-accent); }
+      #pjuin .an { position: absolute; left: 60px; top: 0; font-size: 419px; height: 360px; color: var(--k-on-accent); }
+      #pjuin .mk { position: absolute; left: 0; top: 0; width: 1080px; height: 360px; overflow: hidden; }
+      .pl { position: absolute; font-family: var(--k-font); font-stretch: 80%; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 36px; line-height: 1; color: var(--k-ink); }
+      #pl1 { left: 76px; top: 70px; } #pl2 { right: 76px; top: 70px; text-align: right; }
+      #pfoot { position: absolute; left: 0; top: 900px; width: 1080px; height: 180px; background: var(--k-night); color: var(--k-surface); }
+      #pfoot span { position: absolute; left: 60px; top: 66px; font-family: var(--k-font); font-stretch: 80%; font-weight: 800; font-size: 40px; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
+      #pfoot b { position: absolute; right: 60px; top: 66px; width: 48px; height: 48px; background: var(--k-accent); }
+
+      /* Camera: the only element that scales. The window is taller than the frame: the camera jumps down it. */
+      #cam { position: absolute; inset: 0; transform-origin: 540px 540px; opacity: 0; z-index: 2; }
+      #cam .k-grid { inset: -900px; }
+      .k-win { left: 60px; top: 60px; width: 960px; height: 1500px; }
+      .k-body { overflow: hidden; }
+      #head { position: absolute; left: 0; top: 0; width: 948px; height: 96px; }
+      #head .k-h { position: absolute; left: 36px; top: 26px; font-size: 60px; line-height: .86; }
+      #head .st { position: absolute; right: 36px; top: 26px; font-size: 36px; line-height: 1; }
+      .row { position: absolute; left: 0; width: 948px; height: 168px; border-width: 6px 0 0 0; display: flex; align-items: center; padding: 0 36px; overflow: visible; }
+      .row .fill { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: var(--k-ink); clip-path: inset(0 100% 0 0); }
+      .row > :not(.fill) { position: relative; z-index: 1; }
+      .row .ix { width: 114px; font-size: 56px; height: 48px; }
+      .row .nm { font-size: 132px; height: 113px; }
+      .row .pr { margin-left: auto; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+      .row .pr b { font-family: var(--k-display); font-weight: 400; font-size: 76px; line-height: .86; height: 65px; display: block; }
+      .row .pr .k-label { font-size: 28px; line-height: 1; }
+      #rend { position: absolute; left: 0; top: 768px; width: 948px; height: 6px; background: var(--k-ink); }
+      #sum { position: absolute; left: 0; top: 882px; width: 948px; height: 522px; border-top: 12px solid var(--k-ink); }
+      #sum .k-label { position: absolute; left: 150px; top: 34px; font-size: 34px; line-height: 1; }
+      #tot { position: absolute; left: 150px; top: 100px; font-size: 300px; height: 258px; color: var(--k-ink); }
+      #tot em { font-style: normal; color: var(--k-accent); }
+      #sum #days { position: absolute; left: 150px; top: 382px; font-size: 34px; line-height: 1; }
+      #pay { position: absolute; left: 0; right: 0; top: 418px; height: 104px; background: var(--k-accent); color: var(--k-on-accent); }
+      #pay .an { position: absolute; left: 150px; top: 20px; font-size: 80px; height: 69px; }
+      #pay .ov { position: absolute; inset: 0; background: var(--k-ink); clip-path: inset(0 100% 0 0); }
+      #pay .an.ok { opacity: 0; }
+
+      .k-cursor { width: 84px; height: 84px; left: -16px; top: -11px; z-index: 5; }
+      .k-ring { width: 110px; height: 110px; left: -55px; top: -55px; }
+
+      /* Ticket: the payoff. Flat card in front of the dimmed set, a red band, the pass, a real QR code */
+      #tkt { left: 90px; top: 250px; width: 900px; height: 580px; padding: 0; display: block; z-index: 8; overflow: hidden; }
+      #tband { position: absolute; left: 0; top: 0; right: 0; height: 150px; background: var(--k-accent); color: var(--k-on-accent); }
+      #tdate { position: absolute; left: 36px; top: 24px; font-size: 119px; height: 102px; }
+      #tno { position: absolute; right: 36px; top: 58px; font-family: var(--k-font); font-stretch: 80%; font-weight: 800; font-size: 38px; line-height: 1; letter-spacing: .08em; }
+      #tl { position: absolute; left: 36px; top: 190px; width: 460px; height: 340px; }
+      #tl #tpass { white-space: nowrap; display: block; font-size: 150px; height: 129px; line-height: .86; }
+      #tl small { position: absolute; left: 0; top: 160px; font-size: 34px; line-height: 1.15; }
+      #tcode { position: absolute; left: 0; bottom: 0; font-family: var(--k-font); font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+      #tperf { position: absolute; left: 520px; top: 150px; bottom: 0; border-left: 6px dashed var(--k-ink); }
+      #tqr { position: absolute; left: 556px; top: 182px; width: 304px; height: 304px; }
+      #tqr svg { display: block; width: 304px; height: 304px; shape-rendering: crispEdges; }
+      #tqr .qm { fill: var(--k-ink); }
+      #tscan { position: absolute; left: -12px; right: -12px; top: 0; height: 10px; background: var(--k-accent); opacity: 0; }
+      #tcap { position: absolute; left: 556px; top: 508px; font-family: var(--k-font); font-stretch: 80%; font-weight: 800; font-size: 32px; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
+
+      /* Flip: payment taken. Black bands, the word slams */
+      #flip { position: absolute; inset: 0; z-index: 7; visibility: hidden; }
+      #flip .fb { position: absolute; left: 0; width: 1080px; height: 360px; background: var(--k-night); clip-path: inset(0 100% 0 0); }
+      #fw { position: absolute; left: 0; right: 0; top: 250px; height: 361px; display: flex; justify-content: center; align-items: flex-end; gap: 4px; color: var(--k-surface); }
+      #fw .an { font-size: 420px; height: 361px; display: block; }
+      #fw .sq { width: 92px; height: 92px; background: var(--k-accent); margin-left: 24px; }
+
+      /* Seam band and end card */
+      #band { position: absolute; inset: 0; z-index: 8; background: var(--k-accent); visibility: hidden; clip-path: inset(540px 0 172px 0); }
+      #flood { position: absolute; inset: 0; z-index: 9; background: var(--k-accent); visibility: hidden; clip-path: inset(238px 72px 679px 72px); }
+      #fl-old { position: absolute; left: 108px; top: 275px; font-size: 124px; height: 106px; color: var(--k-on-accent); }
+      #wm { position: absolute; left: 0; right: 0; top: 230px; height: 327px; display: flex; justify-content: center; align-items: flex-end; color: var(--k-on-accent); transform-origin: 540px 163px; }
+      #wm .wl { display: block; height: 327px; overflow: hidden; clip-path: inset(0); }
+      #wm .wl .an { font-size: 380px; height: 327px; display: block; }
+      #wm .dot { width: 72px; height: 72px; background: var(--k-night); margin-left: 18px; }
+      #cta { position: absolute; left: 0; right: 0; bottom: 0; height: 200px; background: var(--k-night); color: var(--k-surface); display: grid; place-items: center; clip-path: inset(0); }
+      #cta .an { font-size: 104px; height: 89px; }
+      #cta .an em { font-style: normal; color: var(--k-accent); }
+      #fl-lab { position: absolute; left: 60px; top: 70px; font-family: var(--k-font); font-stretch: 80%; font-weight: 800; font-size: 36px; letter-spacing: .08em; text-transform: uppercase; line-height: 1; color: var(--k-on-accent); }
+    </style>
+  </head>
+  <body>
+    <!-- LEN: data-duration below and the LEN constant in the script must match. -->
+    <div id="root" class="k-stage k-square" data-composition-id="main" data-start="0" data-duration="12" data-fps="60" data-width="1080" data-height="1080">
+      <!-- ui-motion:sound (written by scripts/sound.mjs from the kCue marks: change the cues, then run it again) -->
+      <!-- /ui-motion:sound -->
+
+      <div id="poster">
+        <div class="k-grid"></div>
+        <div id="pz">
+          <span class="pl" id="pl1">Kiosk Festival</span><span class="pl" id="pl2">Édition 07</span>
+          <div class="an" id="p14">14</div><div id="pdash"></div><div class="an" id="p16">16</div>
+          <div id="pjuin"><div class="mk"><div class="an" id="pjt">Juin</div></div></div>
+          <div id="pfoot"><span>Billetterie ouverte</span><b></b></div>
+        </div>
+      </div>
+
+      <div id="cam" data-motion-blur="off">
+        <div class="k-grid" data-layout-allow-overflow></div>
+        <div class="k-win" id="win">
+          <div class="k-bar"><i></i><i></i><i></i><em>Kiosk · Billetterie</em></div>
+          <div class="k-body" id="body">
+            <div id="head"><span class="k-h">Choisis ton pass</span><span class="k-label st" id="st1">4 pass</span></div>
+            <div id="rows"></div>
+            <div id="rend"></div>
+            <div id="sum">
+              <span class="k-label">Total</span>
+              <div class="an k-num" id="tot">119 <em>€</em></div>
+              <span class="k-label" id="days">3 jours · 14—16 juin</span>
+              <div id="pay" data-layout-allow-overlap><div class="ov"></div><div class="an" id="pl">Payer →</div><div class="an ok" id="po">Payé ✓</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="k-ring" id="ring1"></div><div class="k-ring" id="ring2"></div>
+        <svg class="k-cursor" id="cursor" viewBox="0 0 24 24"><path d="M4.5 3.2 19 11.6l-6.3 1.6-3.4 5.8z" /></svg>
+      </div>
+
+      <div class="k-notif" id="tkt" data-layout-allow-overlap>
+        <div id="tband"><span class="an" id="tdate">14—16 juin</span><span id="tno">N° 0042</span></div>
+        <div id="tl"><b class="an" id="tpass">3 jours</b><small>Kiosk Festival<br />Entrée 3 jours</small><span id="tcode">0614-3J-0042</span></div>
+        <div id="tperf"></div>
+        <div id="tqr"><svg id="qrsvg" viewBox="0 0 25 25"></svg><div id="tscan"></div></div>
+        <span id="tcap">Scan → entrée</span>
+      </div>
+
+      <div id="flip" class="k-night">
+        <div class="fb" style="top:0"></div><div class="fb" style="top:360px"></div><div class="fb" style="top:720px"></div>
+        <div id="fw"><span class="an">P</span><span class="an">A</span><span class="an">Y</span><span class="an">É</span><span class="sq"></span></div>
+        
+      </div>
+
+      <div id="band"></div>
+
+      <div id="flood">
+        <span id="fl-lab">Kiosk Festival</span>
+        <div class="an" id="fl-old">14—16 juin</div>
+        <div id="wm"><span class="wl"><span class="an">K</span></span><span class="wl"><span class="an">I</span></span><span class="wl"><span class="an">O</span></span><span class="wl"><span class="an">S</span></span><span class="wl"><span class="an">K</span></span><span class="dot"></span></div>
+        <div id="cta"><span class="an">Billets <em>→</em> 14—16 juin</span></div>
+      </div>
+    </div>
+    <script>
+      const BASE = 12, LEN = 12;
+      const W = 1080, H = 1080, CX = W / 2, CY = H / 2;
+      const aim = (fx, fy, s, sx = CX, sy = CY) => ({ scale: s, x: sx - CX - s * (fx - CX), y: sy - CY - s * (fy - CY) });
+      const toScreen = ([fx, fy], c) => [CX + c.x + c.scale * (fx - CX), CY + c.y + c.scale * (fy - CY)];
+
+      // One data set, written once: every price, date and label on screen comes from it.
+      const PASSES = [
+        { name: "1 jour", price: 49, days: "14 juin" },
+        { name: "2 jours", price: 89, days: "14—15 juin" },
+        { name: "3 jours", price: 119, days: "14—16 juin" },
+        { name: "VIP", price: 289, days: "3 jours + coulisses" },
+      ];
+      const PICK = 2, P = PASSES[PICK], eur = (n) => n.toLocaleString("fr-FR");
+      const ix = (i) => String(i + 1).padStart(2, "0");
+      document.getElementById("rows").innerHTML = PASSES.map((p, i) =>
+        `<div class="row k-card" id="r${i}" style="top:${96 + i * 168}px"><div class="fill"></div><span class="an ix">${ix(i)}</span><span class="an nm">${p.name}</span>` +
+        `<div class="pr"><b class="k-num">${eur(p.price)} €</b><span class="k-label">${p.days}</span></div></div>`).join("");
+      document.getElementById("tot").innerHTML = `${eur(P.price)} <em>€</em>`;
+      document.getElementById("days").textContent = `${P.name} · ${P.days}`;
+      document.getElementById("tpass").textContent = P.name;
+      document.getElementById("tdate").textContent = P.days.replace("juin", "juin");
+      // The QR code is a real one (version 1) for "KIOSK-3J-0614-0042", a made-up code
+      const QR = ["111111100110001111111","100000101100101000001","101110100101001011101","101110101100101011101","101110101010101011101","100000100110101000001","111111101010101111111","000000000101100000000","101110111101110011101","011110010100101101100","110010100001111010111","001100001111011100111","011111110010101100011","000000001101101100110","111111100110101001110","100000100101111100101","101110101100110111001","101110101010101110100","101110100001101010101","100000100101111111100","111111101101001011100"];
+      document.getElementById("qrsvg").innerHTML = `<rect width="25" height="25" fill="#fff"></rect>` + QR.map((row, y) =>
+        `<g class="qrr">` + [...row].map((c, x) => c === "1" ? `<rect class="qm" x="${x + 2}" y="${y + 2}" width="1.02" height="1.02"></rect>` : "").join("") + `</g>`).join("");
+
+      // Set points (layout inside the camera), measured once
+      const R2 = kSet("#r2", [0.64, 0.5]), PAY = kSet("#pay", [0.78, 0.5]);
+      const SHOT = {
+        A: aim(540, 502, 1.12),     // the four passes, whole width (text at 134 px for the names)
+        B: aim(540, 1250, 1.5),     // the price, close: the summary column starts at the frame's left edge + 36
+        C: aim(540, 1062, 1.0),     // the whole terminal: selected pass on top, price below
+        D: aim(540, 1330, 1.5),     // engaged on PAYER
+        E: aim(540, 810, 0.72),     // the terminal dimmed behind the ticket
+      };
+      const nudge = (c, dx, dy, ds = 0) => ({ scale: c.scale + ds, x: c.x + dx, y: c.y + dy });
+
+      // Initial states
+      const p14 = kSet("#p14", [0.5, 0.5], document.getElementById("pz"));
+      const POSTER0 = aim(p14[0], p14[1], 2.0), POSTER1 = aim(540, 540, 1.0);
+      gsap.set("#pz", POSTER0);
+      gsap.set(["#p16", "#pjt"], { opacity: 1 });
+      gsap.set("#p16", { clipPath: "inset(0 0 0 100%)" });
+      gsap.set("#pdash", { scaleX: 0 });
+      gsap.set("#pjuin", { clipPath: "inset(0 100% 0 0)" });
+      gsap.set("#pjt", { yPercent: 105 });
+      gsap.set(["#pl1", "#pl2", "#pfoot"], { opacity: 0 });
+      gsap.set("#cam", SHOT.A);
+      gsap.set("#cursor", { x: 1250, y: 1150, opacity: 0 });
+      gsap.set(["#ring1", "#ring2"], { opacity: 0, scale: 0.3 });
+      gsap.set("#tkt", { y: 900, visibility: "hidden", transformOrigin: "708px 334px" });
+      gsap.set(".qrr", { opacity: 0 });
+      gsap.set("#fw .an", { opacity: 0, y: 70 });
+      gsap.set("#fw .sq", { opacity: 0 });
+      gsap.set("#wm .wl .an", { yPercent: 110 });
+      gsap.set("#wm .dot", { scale: 0 });
+      gsap.set("#cta", { clipPath: "inset(100% 0 0 0)" });
+      gsap.set("#fl-old", { opacity: 1 });
+      gsap.set("#fl-lab", { opacity: 0 });
+
+      const tl = gsap.timeline();
+      const cam = (t, d, c, ease) => tl.to("#cam", { ...c, duration: d, ease }, t);
+      const fast = "power4.out", cut = "power4.in";
+      const ink = kColor("ink"), paper = kColor("surface");
+
+      // 1. HOOK (0-1.85): "14" alone at x2 on frame 0, jump-cut to the whole poster, the rest composes in blocks, JUIN floods the frame
+      tl.to("#pz", { scale: 2.05, duration: 0.3, ease: "none" }, 0);
+      tl.to("#pz", { scale: 1.01, duration: 0.8, ease: "none" }, 0.52);
+      tl.to("#pz", { ...POSTER1, duration: 0.22, ease: "steps(9)" }, 0.3);
+      kCue(tl, "tick", 0.3, { gain: 0.8 });
+      tl.to("#pdash", { scaleX: 1, duration: 0.12, ease: "steps(3)" }, 0.5);
+      tl.to("#p16", { clipPath: "inset(0 0 0 0%)", duration: 0.26, ease: "steps(5)" }, 0.62);
+      kCue(tl, "tick", 0.62, { gain: 0.8 });
+      tl.to("#pjuin", { clipPath: "inset(0 0% 0 0)", duration: 0.3, ease: fast }, 0.95);
+      tl.to("#pjt", { yPercent: 0, duration: 0.22, ease: fast }, 1.02);
+      kCue(tl, "tick", 1.05, { gain: 0.9 });
+      tl.set(["#pl1", "#pl2"], { opacity: 1 }, 1.25);
+      tl.set("#pfoot", { opacity: 1 }, 1.32);
+      tl.to("#pz", { scale: 1.02, duration: 0.3, ease: "none" }, 1.32);      // the hold still moves
+      // Seam 1: the red block grows to the whole frame (match on colour and shape), then retracts upward on the app
+      tl.set("#band", { visibility: "visible" }, 1.6);
+      tl.to("#band", { clipPath: "inset(0px 0px 0px 0px)", duration: 0.2, ease: cut }, 1.62);
+      kCue(tl, "whoosh", 1.7);
+      tl.set("#poster", { opacity: 0 }, 1.84);
+      tl.set("#cam", { opacity: 1 }, 1.84);
+      tl.to("#band", { clipPath: "inset(0px 0px 100% 0px)", duration: 0.3, ease: fast }, 1.86);
+      tl.set("#band", { visibility: "hidden" }, 2.17);
+
+      // 2. THE PASSES (1.84-3.05): camera creeps down the sheet, cursor arcs to 3 JOURS and clicks
+      cam(1.84, 1.21, nudge(SHOT.A, 0, -30), "none");
+      gsap.set("#cursor", { x: R2[0] + 330, y: R2[1] + 560 });
+      tl.set("#cursor", { opacity: 1 }, 1.95);
+      tl.to("#cursor", { x: R2[0], duration: 0.8, ease: "power2.inOut" }, 2.0);
+      tl.to("#cursor", { y: R2[1], duration: 0.8, ease: fast }, 2.0);
+      tl.to("#cursor", { scale: 0.82, duration: 0.07, ease: "power2.in", transformOrigin: "21% 14%" }, 2.9);
+      tl.to("#cursor", { scale: 1, duration: 0.1, ease: "power2.out" }, 2.97);
+      kCue(tl, "click", 2.9);
+      tl.set("#ring1", { x: R2[0], y: R2[1], opacity: 1 }, 2.9);
+      tl.to("#ring1", { scale: 1.4, opacity: 0, duration: 0.3, ease: fast }, 2.9);
+      // the pass is chosen: a black block slams across the row (3 steps), the row turns to white on black, the others step back
+      tl.to("#r2 .fill", { clipPath: "inset(0 0% 0 0)", duration: 0.09, ease: "steps(3)" }, 2.92);
+      tl.set("#r2 .nm, #r2 .pr b, #r2 .pr .k-label, #r2 .ix", { color: paper }, 2.95);
+      tl.set(["#r0", "#r1", "#r3"], { opacity: 0.12 }, 2.95);
+      tl.set("#cursor", { opacity: 0 }, 3.02);
+
+      // 3. THE PRICE (3.05-4.05): the camera jumps down the window in 6 grid steps; the number ticks up to 119
+      cam(3.05, 0.32, SHOT.B, "steps(14)");
+      const tot = document.getElementById("tot"), o = { v: PASSES[1].price };
+      const fmt = (v) => `${eur(Math.round(v))} <em>€</em>`;
+      tot.innerHTML = fmt(o.v);
+      tl.to(o, { v: P.price, duration: 0.42, ease: "steps(7)", onUpdate: () => (tot.innerHTML = fmt(o.v)) }, 3.4);
+      kCue(tl, "pop", 3.8, { gain: 0.9 });
+      cam(3.37, 0.68, nudge(SHOT.B, 0, -20), "none");
+
+      // 4. THE TERMINAL (4.05-4.7): zoom out, power4: the pass chosen above, its price below, the button waiting
+      cam(4.05, 0.4, SHOT.C, fast);
+      tl.set("#r3", { opacity: 0.3 }, 4.1);
+      kCue(tl, "whoosh", 4.1, { gain: 0.6 });
+      cam(4.45, 0.25, nudge(SHOT.C, 0, -14), "none");
+
+      // 5. PAY (4.7-5.32): jump to the button, the price steps back, the cursor arcs in and clicks
+      cam(4.7, 0.28, SHOT.D, "steps(12)");
+      kCue(tl, "whoosh", 4.76, { gain: 0.6 });
+      tl.set("#tot", { opacity: 0.25 }, 4.72);
+      tl.set("#cursor", { opacity: 1, x: PAY[0] - 200, y: PAY[1] + 150 }, 4.7);
+      tl.to("#cursor", { x: PAY[0], duration: 0.5, ease: "power2.inOut" }, 4.7);
+      tl.to("#cursor", { y: PAY[1], duration: 0.5, ease: fast }, 4.7);
+      cam(4.98, 0.5, nudge(SHOT.D, 0, -18), "none");
+      tl.to("#cursor", { scale: 0.82, duration: 0.07, ease: "power2.in", transformOrigin: "21% 14%" }, 5.22);
+      tl.to("#cursor", { scale: 1, duration: 0.1, ease: "power2.out" }, 5.29);
+      tl.to("#pay", { scale: 0.97, duration: 0.05, ease: "power2.out", yoyo: true, repeat: 1, transformOrigin: "50% 50%" }, 5.22);
+      kCue(tl, "click", 5.22);
+      tl.set("#ring2", { x: PAY[0], y: PAY[1], opacity: 1 }, 5.22);
+      tl.to("#ring2", { scale: 1.4, opacity: 0, duration: 0.3, ease: fast }, 5.22);
+      tl.to("#pay .ov", { clipPath: "inset(0 0% 0 0)", duration: 0.08, ease: "steps(2)" }, 5.23);
+      tl.set("#pl", { opacity: 0 }, 5.25); tl.set("#po", { opacity: 1 }, 5.25);
+      tl.set("#cursor", { opacity: 0 }, 5.38);
+
+      // 6. PAYÉ (5.4-5.9): black bands slam in, the word claps letter by letter, cut away by bands
+      tl.set("#flip", { visibility: "visible" }, 5.38);
+      [0, 1, 2].forEach((i) => tl.to(`#flip .fb:nth-child(${i + 1})`, { clipPath: "inset(0 0% 0 0)", duration: 0.12, ease: fast }, 5.4 + i * 0.04));
+      kCue(tl, "impact", 5.52);
+      [...document.querySelectorAll("#fw .an")].forEach((l, i) => tl.to(l, { opacity: 1, y: 0, duration: 0.13, ease: fast }, 5.52 + i * 0.06));
+      tl.set("#fw .sq", { opacity: 1 }, 5.8);
+      tl.to("#flip", { scale: 1.03, duration: 0.45, ease: "none", transformOrigin: "50% 50%" }, 5.6);
+      // under the black, the terminal is removed: only the grid is left behind the ticket
+      tl.set(["#tot", "#days", "#sum > .k-label"], { visibility: "hidden" }, 5.595);
+      tl.set("#win", { visibility: "hidden" }, 5.67);
+      tl.set("#tot", { opacity: 1 }, 5.8);
+      tl.fromTo("#cam", { ...SHOT.E }, { ...nudge(SHOT.E, 0, -30, 0.02), duration: 2.8, ease: "none", immediateRender: false }, 5.8);
+      // 7. THE TICKET (5.9-8.6): bands leave to the right, the ticket slides up, the QR builds by rows, a crash push isolates the code, a scan line crosses it
+      tl.set("#flip", { visibility: "hidden" }, 6.22);
+      tl.to("#fw", { x: -1300, duration: 0.14, ease: cut }, 6.0);
+      [0, 1, 2].forEach((i) => tl.to(`#flip .fb:nth-child(${i + 1})`, { clipPath: "inset(0 0 0 100%)", duration: 0.2, ease: cut }, 6.02 + i * 0.04));
+      tl.set("#tkt", { visibility: "visible" }, 5.89);
+      tl.to("#tkt", { y: 0, duration: 0.5, ease: fast }, 5.9);
+      document.querySelectorAll(".qrr").forEach((g, i) => tl.set(g, { opacity: 1 }, 6.52 + i * 0.012));
+      tl.fromTo("#tkt", { scale: 1 }, { scale: 1.04, duration: 0.55, ease: "none", immediateRender: false }, 6.45);
+      tl.to("#tl, #tdate", { opacity: 0, duration: 0.2, ease: "none" }, 7.15);
+      tl.to("#tkt", { scale: 1.5, x: -258, y: -44, duration: 0.3, ease: fast }, 7.15);
+      tl.to("#tkt", { scale: 1.62, duration: 1.15, ease: "none" }, 7.45);
+      kCue(tl, "click", 7.75, { gain: 1.2 });
+      tl.set("#tscan", { opacity: 1 }, 7.75);
+      tl.to("#tscan", { y: 294, duration: 0.5, ease: "steps(8)" }, 7.75);
+      tl.set("#tscan", { opacity: 0 }, 8.25);
+
+      // 8. END CARD (8.6-12): the ticket is stripped to its red band, which grows into the frame and becomes the ground; KIOSK slams in
+      const S2 = 1.62, ox = 540, oy = 540;       // QR centre on screen after the push
+      const bandL = Math.max(0, ox + S2 * (90 - 798)), bandR = ox + S2 * (990 - 798), bandT = oy + S2 * (250 - 584), bandB = oy + S2 * (406 - 584);
+      tl.to("#tkt", { clipPath: `inset(0px 0px ${580 - 156}px 0px)`, duration: 0.22, ease: "steps(4)" }, 8.6);
+      gsap.set("#flood", { clipPath: `inset(${Math.max(0, bandT)}px ${Math.max(0, W - bandR)}px ${H - bandB}px ${bandL}px)` });
+      tl.set("#flood", { visibility: "visible" }, 8.86);
+      tl.set("#tkt", { opacity: 0 }, 8.87);
+      tl.set("#fl-lab", { opacity: 1 }, 9.1);
+      tl.to("#flood", { clipPath: "inset(0px 0px 0px 0px)", duration: 0.3, ease: fast }, 8.87);
+      kCue(tl, "whoosh", 8.9, { gain: 0.6 });
+      tl.to("#fl-old", { x: -1300, duration: 0.16, ease: cut }, 9.12);
+      [...document.querySelectorAll("#wm .wl .an")].forEach((l, i) => tl.to(l, { yPercent: 0, duration: 0.16, ease: fast }, 9.22 + i * 0.05));
+      kCue(tl, "pop", 9.4, { gain: 0.9 });
+      tl.to("#wm .dot", { scale: 1, duration: 0.06, ease: "steps(2)" }, 9.46);
+      tl.to("#cta", { clipPath: "inset(0% 0 0 0)", duration: 0.25, ease: fast }, 9.58);
+      tl.set("#cam", { visibility: "hidden" }, 9.18);
+      tl.to("#wm", { scale: 1.1, duration: 2.78, ease: "none" }, 9.22);        // the last hold drifts to the last frame
+
+      const main = gsap.timeline({ paused: true }).add(tl.timeScale(BASE / LEN), 0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = main;
+    </script>
+  </body>
+</html>
