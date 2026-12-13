@@ -18,6 +18,7 @@ Les deux partagent la même partie « heures » : **une correction faite dans l'
 - `installer.html` : fiche d'installation à imprimer (ouverte depuis « Mon profil »).
 - `lib/` : jsPDF 2.5.1 ; Tesseract.js 5.1.1 + français (lecture des tickets de frais, sur le téléphone, chargé seulement au 1er ticket).
 - `tests/` + `.github/workflows/tests.yml` : tests automatiques (Playwright), lancés par GitHub à chaque envoi.
+- `.github/workflows/securite.yml` + `.github/securite/` : robot de sécurité à chaque envoi (clés oubliées dans tout l'historique, failles connues des bibliothèques de `lib/` listées dans `bibliotheques.txt`, bouclier CSP de la page, analyse CodeQL). Il ne corrige rien : croix rouge + explication en français dans « Summary ». **Quand une bibliothèque change de version, mettre à jour `bibliotheques.txt`.**
 
 ## Données (`localStorage`, une clé par élément)
 - `profil` : prenom, nom, matricule, lieu, lieuFrais, midi {start,end}, frais (bool), recap (bool).
