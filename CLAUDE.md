@@ -16,7 +16,7 @@ Les deux partagent la même partie « heures » : **une correction faite dans l'
 - `index.html` : toute l'appli (HTML + CSS + JS dans un seul fichier, code compact). Données dans `localStorage` (`allin-heures-v1`), rien n'est envoyé sur Internet.
 - `sw.js` : hors ligne. Réseau d'abord, mais la copie gardée s'ouvre au bout de 3 s si le réseau traîne ; `lib/` servi depuis le cache.
 - `installer.html` : fiche d'installation à imprimer (ouverte depuis « Mon profil »).
-- `lib/` : jsPDF 2.5.1 ; Tesseract.js 5.1.1 + français (lecture des tickets de frais, sur le téléphone, chargé seulement au 1er ticket).
+- `lib/` : jsPDF 4.2.1 ; Tesseract.js 5.1.1 + français (lecture des tickets de frais, sur le téléphone, chargé seulement au 1er ticket).
 - `tests/` + `.github/workflows/tests.yml` : tests automatiques (Playwright), lancés par GitHub à chaque envoi.
 - `.github/workflows/securite.yml` + `.github/securite/` : robot de sécurité à chaque envoi (clés oubliées dans tout l'historique, failles connues des bibliothèques de `lib/` listées dans `bibliotheques.txt`, bouclier CSP de la page, analyse CodeQL). Il ne corrige rien : croix rouge + explication en français dans « Summary ». **Quand une bibliothèque change de version, mettre à jour `bibliotheques.txt`.**
 
