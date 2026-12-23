@@ -6,7 +6,7 @@ const path = require("path");
 
 const RACINE = path.join(__dirname, "..");
 const ADRESSE = "http://appli.test/";
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2" };
 const LS = "allin-heures-v1";
 const PROFIL = { prenom: "Jean", nom: "Dupont", matricule: "123", lieu: "CZ", midi: { start: "12:00", end: "13:00" } };
 
@@ -316,4 +316,46 @@ test("fiche OT : la photo de la fiche remplit l'intervention (lecture sur le té
   await expect(page.locator("#tMat")).toHaveValue("Tracteur Fendt 724");
   await expect(page.locator("#toast")).toContainText("Fiche lue");
   expect(erreurs).toEqual([]);
+});
+
+/* ---------- animations ---------- */
+const REPOS = () => document.getAnimations().every(a => a.effect.getTiming().iterations === Infinity) && !document.querySelector(".abar.kb,[data-ferme],[data-fantome],[data-bouge],[data-neuf],[data-anime],.t-digit-group,.coche,main [inert]");
+const auRepos = async page => { await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await page.waitForFunction(REPOS); }; // le mouvement commence à l'image suivante
+const SEMAINE = () => ({ profil: { ...PROFIL, recap: true, frais: true }, "j_2026-03-10": { tasks: [{ id: "a", start: "08:15", end: "10:30", ot: "70111", client: "PREMIER" }], hs: [] }, "j_2026-03-09": { tasks: [{ id: "b", start: "08:15", end: "17:15", ot: "70112", client: "SECOND" }], hs: [] }, f_1: { date: "2026-03-04", cat: "carburant", ttc: 61.2, tva: 10.2 } });
+
+test("animations : une fois l'écran au repos, tout est exactement comme sans elles", async ({ browser }) => {
+  test.setTimeout(90000);
+  const vues = [];
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block", reducedMotion });
+    await page.addInitScript(() => { Element.prototype.scrollIntoView = () => {}; }); // le défilement doux n'est pas une de nos animations
+    const erreurs = await ouvrir(page, SEMAINE()), l = [];
+    const voir = async () => { await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await auRepos(page); l.push(await page.evaluate(() => [...document.querySelectorAll("header *,main *:not(option),.abar *")].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return e.tagName + (e.id || e.className) + [r.x, r.y, r.width, r.height].map(v => v.toFixed(1)) + (e.children.length ? "" : e.textContent); }))); };
+    await voir(); await page.click("#instLater"); await voir(); await saisirIntervention(page, { de: "10:30", a: "12:00" }); await voir();
+    for (let i = 0; i < 2; i++) { await page.click("#tasks .task >> nth=0"); await page.click("#tDel"); await page.click("#tDel"); await voir(); } // la frise disparaît avec la dernière
+    for (const s of ["#days .day >> nth=0", "#wPrev", "#wToday", "#btnFrais", "#mPrev", "#mNext"]) { await page.click(s); await voir(); }
+    await page.click("#addForfait"); await voir(); await page.click("#eSave"); await voir();
+    for (const s of ["#btnRecap", ".rc-ot summary", ".rc-ot summary", "#btnProfil", "#btnProfil", "#abarIn button"]) { await page.click(s); await voir(); }
+    expect(erreurs).toEqual([]); vues.push(l); await page.close();
+  }
+  vues[0].forEach((v, i) => expect(v, "étape " + (i + 1)).toEqual(vues[1][i]));
+});
+
+test("animations : un double appui n'enregistre pas deux fois, et le bon total est écrit tout de suite", async ({ page }) => {
+  const erreurs = await ouvrir(page, SEMAINE());
+  await page.click("#addTask"); await page.selectOption("#tEnd", "11:30"); await auRepos(page);
+  await page.locator("#tSave").scrollIntoViewIfNeeded(); const b = await page.locator("#tSave").boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.mouse.click(x, y); expect(await page.locator("#dTotal").textContent()).toBe("3h15"); await page.mouse.click(x, y);
+  await auRepos(page); expect((await stock(page))["j_2026-03-10"].tasks).toHaveLength(2);
+  expect(erreurs).toEqual([]);
+});
+
+test("animations : sans animations.js ou sans animations.css, l'appli marche pareil", async ({ browser }) => {
+  for (const absent of ["animations.js", "animations.css"]) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+    await page.addInitScript(f => new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => { if ((n.src || n.href || "").endsWith(f)) { n.type = "bloque"; n.remove(); } }))).observe(document, { childList: true, subtree: true }), absent);
+    const erreurs = await ouvrir(page, SEMAINE());
+    await saisirIntervention(page, { de: "10:30", a: "12:00" }); await expect(page.locator("#taskForm")).toBeHidden();
+    await expect(page.locator("#dTotal")).toHaveText("3h45"); await page.click("#btnRecap"); await expect(page.locator(".rc-ot")).toHaveCount(3); expect(erreurs).toEqual([]); await page.close();
+  }
 });

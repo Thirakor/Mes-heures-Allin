@@ -44,9 +44,10 @@ Les deux partagent la même partie « heures » : **une correction faite dans l'
 - Une intervention qui chevauche une autre est découpée autour d'elle. Jours fériés calculés (non imprimés sauf « J'ai travaillé ce jour »).
 - Design « clair & aéré » (choisi parmi 3 propositions, déc. 2026) : cartes blanches très arrondies à ombre douce, en-tête et barre du bas en verre dépoli (barre flottante),
   interventions en petites cartes avec liseré, rouge Allin en dégradé pour les actions (`--action`), Barlow / Barlow Condensed embarquées. Variables `--fill`, `--tile`, `--glass`, `--sh` (clair/sombre).
-- Animations (fin du `<style>` et dernier bloc du `<script>`) : barres de la semaine qui poussent, totaux qui défilent, semaine qui glisse, interventions en cascade,
-  la nouvelle s'allume en rose, glisser du doigt (semaine / jour), formulaires (intervention, pause midi, absence) en feuille qui monte du bas (toucher le fond ou tirer la poignée = Annuler).
-  Tout est coupé si le téléphone demande moins d'animations. Même design reporté dans `Mes-feuilles-Allin`.
+- Formulaires (intervention, pause midi, absence) en feuille qui monte du bas : toucher le fond ou tirer vers le bas = Annuler. Glisser du doigt : semaine / jour.
+- **Animations** (23 déc. 2026) : `animations.css` (durées et courbes, en haut) et `animations.js` ; sans eux, l'appli marche pareil (un test le vérifie). Mouvements gratuits de transitions.dev, comme dans Mes feuilles et Quart d'heure.
+  `Anim.brancher()` entoure les fonctions `render…` : photo de l'écran avant, comparaison une seule fois à l'image suivante, puis on anime ce qui a changé. Coupé si le téléphone demande moins d'animations.
+  Ce qui se ferme garde `data-ferme` le temps du mouvement (pour l'appli, c'est déjà `hidden`). Dans un test qui mesure l'écran : `await auRepos(page)` d'abord.
 
 ## Tests
 ```
