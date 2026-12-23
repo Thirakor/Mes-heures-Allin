@@ -359,3 +359,14 @@ test("animations : sans animations.js ou sans animations.css, l'appli marche par
     await expect(page.locator("#dTotal")).toHaveText("3h45"); await page.click("#btnRecap"); await expect(page.locator(".rc-ot")).toHaveCount(3); expect(erreurs).toEqual([]); await page.close();
   }
 });
+
+test("l'en-tête reste en haut sur une longue page, et ne cache pas ce qu'on ouvre", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 }); await page.emulateMedia({ reducedMotion: "reduce" });
+  const docs = SEMAINE(); for (let i = 2; i < 22; i++) docs["f_" + i] = { date: "2026-03-05", cat: "repas", ttc: 10, tva: 1 };
+  const erreurs = await ouvrir(page, docs), haut = s => page.evaluate(q => document.querySelector(q).getBoundingClientRect().top, s);
+  await page.click("#btnFrais"); await page.evaluate(() => scrollTo({ top: 99999, behavior: "instant" })); expect(await page.evaluate(() => scrollY)).toBeGreaterThan(640); expect(await haut("header.top")).toBe(0);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await page.click("#addForfait");
+  await expect.poll(() => haut("#expForm")).toBeLessThan(100); await page.waitForTimeout(400);
+  expect(await haut("#efTitle")).toBeGreaterThan(await page.evaluate(() => document.querySelector("header.top").getBoundingClientRect().bottom));
+  expect(erreurs).toEqual([]);
+});

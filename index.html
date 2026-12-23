@@ -43,7 +43,7 @@
   --bg:#10161c; --surface:#18212a; --ink:#e6ebf0; --muted:#9aa7b4; --line:#2a3642;
   --red:#ee6a5f; --red-soft:#3b2023; --slate:#9cb8cf; --slate-soft:#1e2b37; --ok:#6cc196; --ok-soft:#1f3328;
   --grey-band:#1f2933; --danger:#f2867e; --action:#c8352d; --tl1:#7f9fba; --tl2:#e5675c; --tl3:#a9c1d6; --tl4:#c98a78; --tl-atelier:#5d6976; color-scheme:dark}
-html,body{height:100%}
+html{height:100%}body{min-height:100%} /* pas « height » : l'en-tête doit rester en haut sur une longue page */
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--head-bg)}
 .wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 40px;display:flex;flex-direction:column;gap:14px}
@@ -362,6 +362,8 @@ body.has-bar .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .toast{z-index:50} /* toujours devant les formulaires en feuille */
 #tScanBox{flex-direction:row;padding:12px;margin-top:-2px}
 .toast{border-radius:18px}
+/* ce qu'on ouvre s'arrête sous l'en-tête, pas derrière */
+#expForm,.pdf-prev{scroll-margin-top:calc(80px + env(safe-area-inset-top,0px))}
 </style>
 <link rel="stylesheet" href="animations.css">
 </head><body>
